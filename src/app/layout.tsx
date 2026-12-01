@@ -50,7 +50,7 @@ gtag('config', 'G-1T072J6769');
 try { var t=localStorage.getItem('xau-theme')||'light'; document.documentElement.setAttribute('data-theme',t); } catch(e){}
 ` }} />
         <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9970958670415300"
-     crossorigin="anonymous"></script>
+     crossOrigin="anonymous"/>
       </head>
       <body>
         <RootLayoutClient>{children}</RootLayoutClient>
