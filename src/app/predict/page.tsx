@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
+import { UnlockBanner, LockedSignals } from '@/components/LockedPreview';
 import { useGoldPrice } from '@/contexts/GoldPriceContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { fmtPrice, fmtChange } from '@/lib/api';
@@ -417,7 +418,7 @@ const [copyDone, setCopyDone] = useState(false);
 const isFallback = price?.fallback === true;
 const rangeMissing = isFallback && (price?.partial === true || price?.open == null || price?.high == null || price?.low == null);
 
-const sigs = pred && !rangeMissing
+const allSigs = pred && !rangeMissing
   ? computeEntrySignals(p.price, p.chp || 0, p.high || p.price, p.low || p.price, atr, session)
   : null;
 
@@ -451,7 +452,10 @@ const sigs = pred && !rangeMissing
     (userData.subscriptionStatus === 'active' && userData.currentPeriodEnd && new Date(userData.currentPeriodEnd).getTime() > now) ||
     (userData.manualAccess && (!userData.manualAccessExpiresAt || new Date(userData.manualAccessExpiresAt).getTime() > now))
   ) : false;
-  const accessExpired = user && userData && !hasAccess;
+  // Visitors without access (logged out, trial not started, or expired) get a blurred preview.
+  // Real signals are never computed for them, so notifications and popups stay silent too.
+  const locked = !hasAccess;
+  const sigs = locked ? null : allSigs;
 
 const sig10m = sigs?.e10m.sig ?? '';
 const sig1h  = sigs?.e1h.sig  ?? '';
@@ -790,46 +794,6 @@ const sig24h = sigs?.e24h.sig ?? '';
     );
   }
 
-  if (!user) {
-    return (
-      <div className="flex items-center justify-center" style={{ minHeight: '100dvh', padding: 24 }}>
-        <div style={{ textAlign: 'center', maxWidth: 320 }}>
-          <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'var(--gold-bg)', border: '1px solid var(--gold)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', fontSize: 24, color: 'var(--gold)' }}>
-            <i className="fa-solid fa-lock" />
-          </div>
-          <h2 style={{ fontSize: 20, fontWeight: 800, color: 'var(--ink)', marginBottom: 10, lineHeight: 1.3 }}>Sign in to access<br />Gold Forecast</h2>
-          <p style={{ fontSize: 13, color: 'var(--ink-3)', lineHeight: 1.65, marginBottom: 24 }}>
-            Create a free account or sign in to view real-time predictions, entry signals, and market analysis.
-          </p>
-          <Link href="/login" className="btn-primary no-underline" style={{ textDecoration: 'none', marginBottom: 10 }}>
-            <i className="fa-solid fa-right-to-bracket" /> Sign In
-          </Link>
-          <Link href="/signup" className="btn-outline" style={{ textDecoration: 'none' }}>
-            <i className="fa-solid fa-user-plus" /> Create Free Account
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  if (accessExpired) {
-    return (
-      <div className="flex items-center justify-center" style={{ minHeight: '100dvh', padding: 24 }}>
-        <div style={{ textAlign: 'center', maxWidth: 320 }}>
-          <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--red-bg)', border: '1px solid var(--red)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', fontSize: 22 }}>⛔</div>
-          <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--ink)', marginBottom: 10, lineHeight: 1.3 }}>Your access has expired</div>
-          <div style={{ fontSize: 13, color: 'var(--ink-3)', lineHeight: 1.65, marginBottom: 24 }}>Please subscribe below to continue</div>
-          <Link href="/subscribe" className="btn-primary no-underline" style={{ textDecoration: 'none', marginBottom: 10 }}>
-            <i className="fa-solid fa-key" /> Subscribe
-          </Link>
-          <button onClick={signOut} className="btn-ghost" style={{ cursor: 'pointer', minWidth: 0 }}>
-            <i className="fa-solid fa-right-from-bracket" /> Sign Out
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   /* ══════════════════════════════════════════════════════════════
      MAIN RENDER
   ══════════════════════════════════════════════════════════════ */
@@ -952,6 +916,13 @@ const sig24h = sigs?.e24h.sig ?? '';
         </div>
       </div>
 
+      {/* Locked preview: unlock call to action */}
+      {locked && (
+        <div style={{ padding: '0 16px' }}>
+          <UnlockBanner user={user} userData={userData} />
+        </div>
+      )}
+
       {/* How to use */}
       <div style={{ padding: '14px 16px 0' }}>
         <button
@@ -982,7 +953,7 @@ const sig24h = sigs?.e24h.sig ?? '';
       </div>
       
 {/* ═══ Technical Indicators — 1H–4H Swing Scalping ═══ */}
-      {(() => {
+      {locked ? <LockedSignals kind="swing" /> : (() => {
         const CANDLES = 20;
         interface Candle { o: number; h: number; l: number; c: number; }
 
@@ -1277,6 +1248,7 @@ const sig24h = sigs?.e24h.sig ?? '';
       })()}
 
       {/* ═══ Entry Signals Timeline ═══ */}
+      {locked ? <LockedSignals kind="timeline" /> : (
       <div className="tl-outer-card">
         <div className="tl-card-header">
           <i className="fa-solid fa-bolt" />
@@ -1355,6 +1327,7 @@ const sig24h = sigs?.e24h.sig ?? '';
           </div>
         ))}
       </div>
+      )}
 
       {/* ═══ Price Forecast Timeline ═══ */}
       <div className="tl-outer-card" style={{ marginBottom: 14 }}>
