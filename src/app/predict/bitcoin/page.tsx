@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
+import { UnlockBanner, LockedSignals } from '@/components/LockedPreview';
 import { useTheme } from '@/contexts/ThemeContext';
 import { fetchBitcoinPrice, fmtPrice, fmtChange } from '@/lib/api';
 import { getFirebase } from '@/lib/firebase';
@@ -327,7 +328,7 @@ export default function BitcoinPredictPage() {
   const atr        = pred?.atr ?? 0;
   const mrStrength = pred?.mrStrength ?? 0;
 
-  const sigs = pred
+  const allSigs = pred
     ? computeEntrySignals(p.price, p.chp || 0, p.high || p.price, p.low || p.price, atr, session)
     : null;
 
@@ -362,7 +363,10 @@ export default function BitcoinPredictPage() {
     (userData.subscriptionStatus === 'active' && userData.currentPeriodEnd && new Date(userData.currentPeriodEnd).getTime() > now) ||
     (userData.manualAccess && (!userData.manualAccessExpiresAt || new Date(userData.manualAccessExpiresAt).getTime() > now))
   ) : false;
-  const accessExpired = user && userData && !hasAccess;
+  // Visitors without access (logged out, trial not started, or expired) get a blurred preview.
+  // Real signals are never computed for them, so notifications and popups stay silent too.
+  const locked = !hasAccess;
+  const sigs = locked ? null : allSigs;
 
   /* ── Signal change notifications ── */
   useEffect(() => {
@@ -474,46 +478,6 @@ export default function BitcoinPredictPage() {
         <div style={{ textAlign: 'center' }}>
           <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: 28, color: 'var(--ink-3)', marginBottom: 16 }} />
           <div style={{ fontSize: 13, color: 'var(--ink-3)' }}>Loading your account...</div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="flex items-center justify-center" style={{ minHeight: '100dvh', padding: 24 }}>
-        <div style={{ textAlign: 'center', maxWidth: 320 }}>
-          <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'var(--gold-bg)', border: '1px solid var(--gold)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', fontSize: 24, color: 'var(--gold)' }}>
-            <i className="fa-solid fa-lock" />
-          </div>
-          <h2 style={{ fontSize: 20, fontWeight: 800, color: 'var(--ink)', marginBottom: 10, lineHeight: 1.3 }}>Sign in to access<br />Bitcoin Forecast</h2>
-          <p style={{ fontSize: 13, color: 'var(--ink-3)', lineHeight: 1.65, marginBottom: 24 }}>
-            Create a free account or sign in to view real-time predictions, entry signals, and market analysis for Bitcoin.
-          </p>
-          <Link href="/login" className="btn-primary no-underline" style={{ textDecoration: 'none', marginBottom: 10 }}>
-            <i className="fa-solid fa-right-to-bracket" /> Sign In
-          </Link>
-          <Link href="/signup" className="btn-outline" style={{ textDecoration: 'none' }}>
-            <i className="fa-solid fa-user-plus" /> Create Free Account
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  if (accessExpired) {
-    return (
-      <div className="flex items-center justify-center" style={{ minHeight: '100dvh', padding: 24 }}>
-        <div style={{ textAlign: 'center', maxWidth: 320 }}>
-          <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--red-bg)', border: '1px solid var(--red)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', fontSize: 22 }}>⛔</div>
-          <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--ink)', marginBottom: 10, lineHeight: 1.3 }}>Your access has expired</div>
-          <div style={{ fontSize: 13, color: 'var(--ink-3)', lineHeight: 1.65, marginBottom: 24 }}>Please contact us to reactivate your account.</div>
-          <Link href="/contact" className="btn-primary no-underline" style={{ textDecoration: 'none', marginBottom: 10 }}>
-            <i className="fa-solid fa-envelope" /> Contact Us
-          </Link>
-          <button onClick={signOut} className="btn-ghost" style={{ cursor: 'pointer', minWidth: 0 }}>
-            <i className="fa-solid fa-right-from-bracket" /> Sign Out
-          </button>
         </div>
       </div>
     );
@@ -631,6 +595,13 @@ export default function BitcoinPredictPage() {
         </div>
       </div>
 
+      {/* Locked preview: unlock call to action */}
+      {locked && (
+        <div style={{ padding: '0 16px' }}>
+          <UnlockBanner user={user} userData={userData} />
+        </div>
+      )}
+
       {/* How to use */}
       <div style={{ padding: '14px 16px 0' }}>
         <button
@@ -661,6 +632,7 @@ export default function BitcoinPredictPage() {
       </div>
 
       {/* ═══ Entry Signals Timeline ═══ */}
+      {locked ? <LockedSignals kind="timeline" /> : (
       <div className="tl-outer-card">
         <div className="tl-card-header">
           <i className="fa-solid fa-bolt" />
@@ -723,6 +695,7 @@ export default function BitcoinPredictPage() {
           </div>
         ))}
       </div>
+      )}
 
       {/* ═══ Price Forecast Timeline ═══ */}
       <div className="tl-outer-card" style={{ marginBottom: 14 }}>
