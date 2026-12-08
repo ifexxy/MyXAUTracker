@@ -18,6 +18,9 @@ const {
    - SL = 1 sigma against, TP1 = 0.5 sigma in favour (same numbers the signal
      popup shows). WIN = TP1 touched before SL inside the window.
      LOSS = SL touched first. EXPIRED = neither inside the window.
+   - Reversal signals (REVERSAL LONG/SHORT on 4h, LONG/SHORT (REVERSAL) on 24h) are
+     counter-trend and marked high risk. They are logged with reversal: true, count
+     in the overall numbers, and are also reported on their own.
    - Win rate = wins / (wins + losses). Expired trades are shown, not hidden.
    - Nothing is logged when the market is closed or the price feed has no
      open/high/low (the page shows "no signals" in that case too). */
@@ -25,6 +28,9 @@ const {
 const FRAMES = ['10m', '1h', '4h', '24h'];
 const TRADES = 'trackRecord';
 const META = db.collection('trackRecordMeta');
+
+// Older trades logged before the flag existed are recognised by their signal name.
+const isReversal = (t) => (t.reversal !== undefined ? !!t.reversal : /REVERSAL/.test(t.sig || ''));
 
 function marketClosed(d = new Date()) {
   const day = d.getUTCDay();
@@ -67,9 +73,10 @@ async function resolveOpen(price, now) {
       const fresh = await tx.get(docSnap.ref);
       if (!fresh.exists || fresh.data().status !== 'open') return; // already closed by another run
       tx.update(docSnap.ref, { status: outcome, exitPrice, closedAt: now });
-      tx.set(META.doc('stats'), {
-        frames: { [t.frame]: { [outcome]: FieldValue.increment(1) } },
-      }, { merge: true });
+      const inc = { [outcome]: FieldValue.increment(1) };
+      const upd = { frames: { [t.frame]: inc } };
+      if (isReversal(t)) upd.reversal = inc;
+      tx.set(META.doc('stats'), upd, { merge: true });
     });
     closed++;
   }
@@ -99,7 +106,7 @@ async function logNew(price, chp, high, low, now) {
       if (!openQ.empty) return;
 
       tx.set(tradeRef, {
-        frame, dir: s.badge, sig: s.sig, conf: s.conf,
+        frame, dir: s.badge, sig: s.sig, conf: s.conf, reversal: !!s.reversal,
         entry: price, sl: lv.sl, tp1: lv.tp1, tp2: lv.tp2,
         status: 'open', openedAt: now, expiresAt: now + windowMs,
       });
@@ -133,6 +140,11 @@ async function runJob() {
   return { closed, opened, source: p.source };
 }
 
+function raw_reversal(statsSnap) {
+  const c = (statsSnap.exists ? statsSnap.data().reversal : null) || {};
+  return { win: c.win || 0, loss: c.loss || 0, expired: c.expired || 0 };
+}
+
 async function publicStats() {
   const [statsSnap, stateSnap, recentSnap] = await Promise.all([
     META.doc('stats').get(),
@@ -150,20 +162,26 @@ async function publicStats() {
     frames[f] = row;
     total.win += row.win; total.loss += row.loss; total.expired += row.expired;
   }
-  total.winRate = total.win + total.loss > 0
-    ? Math.round((total.win / (total.win + total.loss)) * 1000) / 10 : null;
+  const rate = (r) => (r.win + r.loss > 0 ? Math.round((r.win / (r.win + r.loss)) * 1000) / 10 : null);
+  total.winRate = rate(total);
+
+  // Reversals (high risk) on their own, and everything else (trend/momentum) by subtraction.
+  const rv = raw_reversal(statsSnap);
+  rv.winRate = rate(rv);
+  const std = { win: total.win - rv.win, loss: total.loss - rv.loss, expired: total.expired - rv.expired };
+  std.winRate = rate(std);
 
   const recent = recentSnap.docs.map((d) => {
     const t = d.data();
     return {
-      id: d.id, frame: t.frame, dir: t.dir, entry: t.entry, sl: t.sl, tp1: t.tp1,
+      id: d.id, frame: t.frame, dir: t.dir, reversal: isReversal(t), entry: t.entry, sl: t.sl, tp1: t.tp1,
       status: t.status, exitPrice: t.exitPrice ?? null, openedAt: t.openedAt, closedAt: t.closedAt ?? null,
     };
   });
 
   return {
     since: stateSnap.exists ? stateSnap.data().since || null : null,
-    total, frames, recent,
+    total, frames, reversal: rv, standard: std, recent,
     open: recent.filter((t) => t.status === 'open').length,
   };
 }
