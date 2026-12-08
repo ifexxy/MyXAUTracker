@@ -70,6 +70,13 @@ export const pageMeta: Record<string, PageMeta> = {
     description: 'Learn about XAU Tracker — algorithmic gold and bitcoin price forecasting powered by ATR volatility modelling.',
     canonical: 'https://www.xautracker.com/about',
   },
+  '/signals-record': {
+    title: 'XAU/USD Signal Track Record — Win Rate & Trade History',
+    description: 'Public, automatically logged track record of XAU Tracker entry signals: win rate, wins, losses and recent trades for the 10 min, 1 hour, 4 hour and 24 hour timeframes.',
+    ogTitle: 'XAU/USD Signal Track Record — Xautracker.com',
+    ogDescription: 'Every XAU/USD entry signal logged and checked against the market. See the real win rate and recent trade history.',
+    canonical: 'https://www.xautracker.com/signals-record',
+  },
   '/contact': {
     title: 'Contact Us',
     description: 'Get in touch with the XAU Tracker team. Support, inquiries and feedback.',
