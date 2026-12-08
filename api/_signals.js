@@ -37,7 +37,7 @@ function computeEntrySignals(price, chp, high, low, atr, sess) {
   const highVol = atr > 35;
   const poorSess = !(sess.overlap || sess.ny || sess.london);
 
-  const mk = (sig, badge, conf) => ({ sig, badge, conf });
+  const mk = (sig, badge, conf) => ({ sig, badge, conf, reversal: /REVERSAL/.test(sig) });
 
   let e10m;
   if (poorSess) e10m = mk('WAIT', 'WAIT', 35);
