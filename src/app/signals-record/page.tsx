@@ -7,11 +7,12 @@ import Footer from '@/components/Footer';
 interface Trade {
   id: string; frame: string; dir: 'LONG' | 'SHORT'; entry: number; sl: number; tp1: number;
   status: 'open' | 'win' | 'loss' | 'expired'; exitPrice: number | null;
-  openedAt: number; closedAt: number | null;
+  openedAt: number; closedAt: number | null; reversal?: boolean;
 }
 interface Row { win: number; loss: number; expired: number; winRate: number | null }
 interface Stats {
   since: number | null; total: Row; frames: Record<string, Row>; recent: Trade[]; open: number;
+  reversal?: Row; standard?: Row;
 }
 
 const FRAME_LABEL: Record<string, string> = { '10m': '10 min', '1h': '1 hour', '4h': '4 hour', '24h': '24 hour' };
@@ -119,6 +120,39 @@ export default function TrackRecordPage() {
             })}
           </div>
 
+          {stats.reversal && stats.standard && (
+            <div className="mx-[20px] mb-[14px]" style={card}>
+              <h2 style={{ fontSize: 15, fontWeight: 800, color: 'var(--ink)', marginBottom: 12 }}>Trend vs reversal signals</h2>
+              {[
+                { label: 'Trend & momentum', note: 'With the move', r: stats.standard, risk: false },
+                { label: 'Reversals', note: 'Counter-trend · high risk', r: stats.reversal, risk: true },
+              ].map((x, i) => {
+                const n = x.r.win + x.r.loss;
+                return (
+                  <div key={x.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
+                    padding: '10px 0', borderTop: i ? '1px solid var(--border)' : 'none' }}>
+                    <div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                        {x.label}
+                        {x.risk && (
+                          <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.06em', padding: '3px 8px',
+                            borderRadius: 20, color: 'var(--red)', background: 'var(--red-bg)' }}>HIGH RISK</span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: 11, color: 'var(--ink-3)', marginTop: 2 }}>
+                        {x.note} · {n > 0 ? `${x.r.win}W · ${x.r.loss}L · ${x.r.expired} expired` : 'No closed trades yet'}
+                      </div>
+                    </div>
+                    <div style={{ fontSize: 20, fontWeight: 800,
+                      color: x.r.winRate == null ? 'var(--ink-3)' : x.r.winRate >= 50 ? 'var(--green)' : 'var(--red)' }}>
+                      {x.r.winRate == null ? '—' : `${x.r.winRate}%`}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
           <div className="mx-[20px] mb-[14px]" style={card}>
             <h2 style={{ fontSize: 15, fontWeight: 800, color: 'var(--ink)', marginBottom: 12 }}>Recent trades</h2>
             {stats.recent.length === 0 && (
@@ -128,13 +162,19 @@ export default function TrackRecordPage() {
               const st = STATUS[t.status];
               return (
                 <div key={t.id} style={{ padding: '10px 0', borderTop: i ? '1px solid var(--border)' : 'none' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink)' }}>
                       <span style={{ color: t.dir === 'LONG' ? 'var(--green)' : 'var(--red)' }}>{t.dir}</span>
                       {' · '}{FRAME_LABEL[t.frame]}
                     </div>
-                    <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.06em', padding: '3px 8px',
-                      borderRadius: 20, color: st.color, background: st.bg }}>{st.label}</span>
+                    <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexShrink: 0 }}>
+                      {t.reversal && (
+                        <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.06em', padding: '3px 8px',
+                          borderRadius: 20, color: 'var(--red)', background: 'var(--red-bg)' }}>REVERSAL · HIGH RISK</span>
+                      )}
+                      <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.06em', padding: '3px 8px',
+                        borderRadius: 20, color: st.color, background: st.bg }}>{st.label}</span>
+                    </div>
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 4, lineHeight: 1.6 }}>
                     Entry ${fmt(t.entry)} · TP ${fmt(t.tp1)} · SL ${fmt(t.sl)}
@@ -156,6 +196,9 @@ export default function TrackRecordPage() {
           </p>
           <p style={{ marginBottom: 10 }}>
             <strong style={{ color: 'var(--ink)' }}>Win:</strong> take profit 1 is reached before the stop loss, within the timeframe. <strong style={{ color: 'var(--ink)' }}>Loss:</strong> the stop loss is reached first. <strong style={{ color: 'var(--ink)' }}>Expired:</strong> neither was reached in time. Win rate is wins divided by wins plus losses; expired trades are listed but not counted.
+          </p>
+          <p style={{ marginBottom: 10 }}>
+            <strong style={{ color: 'var(--ink)' }}>Reversal signals</strong> (REVERSAL LONG/SHORT on 4 hour, LONG/SHORT (REVERSAL) on 24 hour) trade against the current move, so they are tagged high risk and also reported separately above. They are included in the overall win rate.
           </p>
           <p>
             Prices are checked about once a minute, so very fast spikes between checks can be missed. No spread, commission or slippage is included. Trades are not logged when the market is closed.
