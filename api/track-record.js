@@ -36,6 +36,9 @@ const isReversal = (t) => (t.reversal !== undefined ? !!t.reversal : /REVERSAL/.
 // The page applies the same rule in the browser, so keep the two in sync.
 const dayStartUtc = (ms) => Math.floor(ms / 86400000) * 86400000;
 
+const dayKey = (ms) => new Date(dayStartUtc(ms)).toISOString().slice(0, 10);
+const LIST_LIMIT = 100;
+
 function marketClosed(d = new Date()) {
   const day = d.getUTCDay();
   const h = d.getUTCHours();
@@ -81,6 +84,8 @@ async function resolveOpen(price, now) {
       const upd = { frames: { [t.frame]: inc } };
       if (isReversal(t)) upd.reversal = inc;
       tx.set(META.doc('stats'), upd, { merge: true });
+      // Per-day counter (by the day the trade was opened), a backup for days with very many trades.
+      tx.set(META.doc('day-' + dayKey(t.openedAt)), inc, { merge: true });
     });
     closed++;
   }
@@ -151,10 +156,11 @@ function raw_reversal(statsSnap) {
 
 async function publicStats() {
   const todayStart = dayStartUtc(Date.now());
-  const [statsSnap, stateSnap, recentSnap] = await Promise.all([
+  const [statsSnap, stateSnap, daySnap, recentSnap] = await Promise.all([
     META.doc('stats').get(),
     META.doc('state').get(),
-    db.collection(TRADES).where('openedAt', '>=', todayStart).orderBy('openedAt', 'desc').limit(100).get(),
+    META.doc('day-' + dayKey(todayStart)).get(),
+    db.collection(TRADES).where('openedAt', '>=', todayStart).orderBy('openedAt', 'desc').limit(LIST_LIMIT).get(),
   ]);
 
   const frames = {};
@@ -184,9 +190,26 @@ async function publicStats() {
     };
   });
 
+  // Today's win rate (trades opened today). Exact from the list when it is not cut off,
+  // otherwise from the daily counter.
+  const today = { win: 0, loss: 0, expired: 0, open: 0 };
+  if (recent.length < LIST_LIMIT) {
+    for (const t of recent) {
+      if (t.status === 'win') today.win++;
+      else if (t.status === 'loss') today.loss++;
+      else if (t.status === 'expired') today.expired++;
+      else today.open++;
+    }
+  } else {
+    const d = daySnap.exists ? daySnap.data() : {};
+    today.win = d.win || 0; today.loss = d.loss || 0; today.expired = d.expired || 0;
+    today.open = recent.filter((t) => t.status === 'open').length;
+  }
+  today.winRate = rate(today);
+
   return {
     since: stateSnap.exists ? stateSnap.data().since || null : null,
-    total, frames, reversal: rv, standard: std, todayStart, recent,
+    total, frames, reversal: rv, standard: std, todayStart, today, recent,
     open: recent.filter((t) => t.status === 'open').length,
   };
 }
