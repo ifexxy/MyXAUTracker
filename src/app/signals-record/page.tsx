@@ -13,6 +13,7 @@ interface Row { win: number; loss: number; expired: number; winRate: number | nu
 interface Stats {
   since: number | null; total: Row; frames: Record<string, Row>; recent: Trade[]; open: number;
   reversal?: Row; standard?: Row; todayStart?: number;
+  today?: Row & { open: number };
 }
 
 const FRAME_LABEL: Record<string, string> = { '10m': '10 min', '1h': '1 hour', '4h': '4 hour', '24h': '24 hour' };
@@ -22,6 +23,9 @@ const card: React.CSSProperties = {
   background: 'var(--bg-2)', border: '1px solid var(--border)', borderRadius: 16, padding: 16,
 };
 
+function counts(r: { win: number; loss: number; expired: number }) {
+  return `${r.win} ${r.win === 1 ? 'win' : 'wins'} · ${r.loss} ${r.loss === 1 ? 'loss' : 'losses'} · ${r.expired} expired`;
+}
 function fmt(n: number) {
   return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
@@ -56,6 +60,9 @@ export default function TrackRecordPage() {
   // Guard against a cached response from before midnight UTC: only show entries opened today.
   const dayStart = Math.floor(Date.now() / 86400000) * 86400000;
   const todays = stats ? stats.recent.filter(t => t.openedAt >= dayStart) : [];
+  const t0 = stats?.today && stats.todayStart && stats.todayStart >= dayStart ? stats.today : null;
+  const todayDecided = t0 ? t0.win + t0.loss : 0;
+  const todayRate = t0?.winRate ?? null;
   const todayLabel = new Date(dayStart).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
   const decided = stats ? stats.total.win + stats.total.loss : 0;
@@ -96,7 +103,7 @@ export default function TrackRecordPage() {
             </div>
             <div style={{ fontSize: 13, color: 'var(--ink-2)' }}>
               {decided > 0
-                ? `${stats.total.win} wins · ${stats.total.loss} losses · ${stats.total.expired} expired`
+                ? counts(stats.total)
                 : 'Tracking has just started. Results appear here as trades close.'}
             </div>
             {stats.since && (
@@ -104,6 +111,26 @@ export default function TrackRecordPage() {
                 Tracking since {new Date(stats.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
               </div>
             )}
+          </div>
+
+          <div className="mx-[20px] mb-[14px]" style={{ ...card, textAlign: 'center', padding: '22px 16px' }}>
+            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', color: 'var(--ink-3)', textTransform: 'uppercase' }}>
+              Today&apos;s win rate
+            </div>
+            <div style={{ fontSize: 56, fontWeight: 800, letterSpacing: -2, margin: '6px 0 2px',
+              color: todayRate == null ? 'var(--ink-3)' : todayRate >= 50 ? 'var(--green)' : 'var(--red)' }}>
+              {todayRate == null ? '—' : `${todayRate}%`}
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--ink-2)' }}>
+              {todayDecided > 0 && t0
+                ? `${counts(t0)}${t0.open ? ` · ${t0.open} open` : ''}`
+                : t0 && t0.open > 0
+                  ? `${t0.open} open ${t0.open === 1 ? 'trade' : 'trades'} · no closed trades yet today`
+                  : 'No closed trades yet today.'}
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--ink-4)', marginTop: 8 }}>
+              {todayLabel} · resets daily at 00:00 UTC
+            </div>
           </div>
 
           <div className="mx-[20px] mb-[14px]" style={card}>
@@ -165,7 +192,7 @@ export default function TrackRecordPage() {
           <div className="mx-[20px] mb-[14px]" style={card}>
             <h2 style={{ fontSize: 15, fontWeight: 800, color: 'var(--ink)' }}>Today&apos;s signal entries</h2>
             <div style={{ fontSize: 11, color: 'var(--ink-3)', margin: '3px 0 12px' }}>
-              {todayLabel} · resets daily at 00:00 UTC
+              {todayLabel} · resets daily at 00:00 UTC (1:00 AM Lagos)
             </div>
             {todays.length === 0 && (
               <div style={{ fontSize: 13, color: 'var(--ink-3)' }}>No signal entries yet today. New entries appear here as they are issued.</div>
