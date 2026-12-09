@@ -12,7 +12,7 @@ interface Trade {
 interface Row { win: number; loss: number; expired: number; winRate: number | null }
 interface Stats {
   since: number | null; total: Row; frames: Record<string, Row>; recent: Trade[]; open: number;
-  reversal?: Row; standard?: Row;
+  reversal?: Row; standard?: Row; todayStart?: number;
 }
 
 const FRAME_LABEL: Record<string, string> = { '10m': '10 min', '1h': '1 hour', '4h': '4 hour', '24h': '24 hour' };
@@ -40,14 +40,23 @@ export default function TrackRecordPage() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState(false);
 
+  // Today = current UTC day. Reload every minute, which also picks up the new day after 00:00 UTC.
   useEffect(() => {
     let alive = true;
-    fetch('/api/track-record')
-      .then(r => (r.ok ? r.json() : Promise.reject()))
-      .then(d => { if (alive) setStats(d); })
-      .catch(() => { if (alive) setError(true); });
-    return () => { alive = false; };
+    const load = () =>
+      fetch('/api/track-record')
+        .then(r => (r.ok ? r.json() : Promise.reject()))
+        .then(d => { if (alive) { setStats(d); setError(false); } })
+        .catch(() => { if (alive) setStats(prev => { if (!prev) setError(true); return prev; }); });
+    load();
+    const id = setInterval(load, 60000);
+    return () => { alive = false; clearInterval(id); };
   }, []);
+
+  // Guard against a cached response from before midnight UTC: only show entries opened today.
+  const dayStart = Math.floor(Date.now() / 86400000) * 86400000;
+  const todays = stats ? stats.recent.filter(t => t.openedAt >= dayStart) : [];
+  const todayLabel = new Date(dayStart).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
   const decided = stats ? stats.total.win + stats.total.loss : 0;
   const rate = stats?.total.winRate;
@@ -154,11 +163,14 @@ export default function TrackRecordPage() {
           )}
 
           <div className="mx-[20px] mb-[14px]" style={card}>
-            <h2 style={{ fontSize: 15, fontWeight: 800, color: 'var(--ink)', marginBottom: 12 }}>Recent trades</h2>
-            {stats.recent.length === 0 && (
-              <div style={{ fontSize: 13, color: 'var(--ink-3)' }}>No trades logged yet.</div>
+            <h2 style={{ fontSize: 15, fontWeight: 800, color: 'var(--ink)' }}>Today&apos;s signal entries</h2>
+            <div style={{ fontSize: 11, color: 'var(--ink-3)', margin: '3px 0 12px' }}>
+              {todayLabel} · resets daily at 00:00 UTC (1:00 AM Lagos)
+            </div>
+            {todays.length === 0 && (
+              <div style={{ fontSize: 13, color: 'var(--ink-3)' }}>No signal entries yet today. New entries appear here as they are issued.</div>
             )}
-            {stats.recent.map((t, i) => {
+            {todays.map((t, i) => {
               const st = STATUS[t.status];
               return (
                 <div key={t.id} style={{ padding: '10px 0', borderTop: i ? '1px solid var(--border)' : 'none' }}>
