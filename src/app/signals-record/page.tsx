@@ -165,7 +165,7 @@ export default function TrackRecordPage() {
           <div className="mx-[20px] mb-[14px]" style={card}>
             <h2 style={{ fontSize: 15, fontWeight: 800, color: 'var(--ink)' }}>Today&apos;s signal entries</h2>
             <div style={{ fontSize: 11, color: 'var(--ink-3)', margin: '3px 0 12px' }}>
-              {todayLabel} · resets daily at 00:00 UTC (1:00 AM Lagos)
+              {todayLabel} · resets daily at 00:00 UTC
             </div>
             {todays.length === 0 && (
               <div style={{ fontSize: 13, color: 'var(--ink-3)' }}>No signal entries yet today. New entries appear here as they are issued.</div>
