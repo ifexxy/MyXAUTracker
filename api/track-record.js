@@ -32,6 +32,10 @@ const META = db.collection('trackRecordMeta');
 // Older trades logged before the flag existed are recognised by their signal name.
 const isReversal = (t) => (t.reversal !== undefined ? !!t.reversal : /REVERSAL/.test(t.sig || ''));
 
+// "Today" on the public page = the current UTC day (00:00 UTC = 01:00 in Lagos).
+// The page applies the same rule in the browser, so keep the two in sync.
+const dayStartUtc = (ms) => Math.floor(ms / 86400000) * 86400000;
+
 function marketClosed(d = new Date()) {
   const day = d.getUTCDay();
   const h = d.getUTCHours();
@@ -146,10 +150,11 @@ function raw_reversal(statsSnap) {
 }
 
 async function publicStats() {
+  const todayStart = dayStartUtc(Date.now());
   const [statsSnap, stateSnap, recentSnap] = await Promise.all([
     META.doc('stats').get(),
     META.doc('state').get(),
-    db.collection(TRADES).orderBy('openedAt', 'desc').limit(40).get(),
+    db.collection(TRADES).where('openedAt', '>=', todayStart).orderBy('openedAt', 'desc').limit(100).get(),
   ]);
 
   const frames = {};
@@ -181,7 +186,7 @@ async function publicStats() {
 
   return {
     since: stateSnap.exists ? stateSnap.data().since || null : null,
-    total, frames, reversal: rv, standard: std, recent,
+    total, frames, reversal: rv, standard: std, todayStart, recent,
     open: recent.filter((t) => t.status === 'open').length,
   };
 }
