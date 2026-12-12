@@ -2,6 +2,7 @@ const { FieldValue } = require('firebase-admin/firestore');
 const { db } = require('./_firebase');
 const {
   getSessionInfo, estimateATR, computeEntrySignals, levelsFor, FRAME_MINUTES,
+  SLOT_TOTAL, SLOT_QUOTA, SPACING_MIN, slotOf, slotStart,
 } = require('./_signals');
 
 /* One function, two jobs (Vercel Hobby allows 12 functions, this is the 12th):
@@ -13,8 +14,9 @@ const {
 
    Rules (kept deliberately simple and stated on the public page):
    - A trade is logged when an entry signal (10m, 1h, 4h, 24h) says LONG or SHORT,
-     entry = live price. At most one open trade per timeframe, and a new one for
-     the same timeframe only after that timeframe's window has passed.
+     entry = live price (trend and reversal signals, same engine as the predict page).
+   - Daily cap: 5 signals per UTC session (morning 00-08, afternoon 08-16, evening 16-24),
+     15 per day, with a per-timeframe quota inside each session (see _signals.js).
    - SL = 1 sigma against, TP1 = 0.5 sigma in favour (same numbers the signal
      popup shows). WIN = TP1 touched before SL inside the window.
      LOSS = SL touched first. EXPIRED = neither inside the window.
@@ -96,9 +98,12 @@ async function logNew(price, chp, high, low, now) {
   const atr = estimateATR(high, low, price, chp);
   const sess = getSessionInfo(new Date(now));
   const sigs = computeEntrySignals(price, chp, high, low, atr, sess);
+  const sStart = slotStart(now);
+  const slot = slotOf(now);
   let opened = 0;
 
-  for (const frame of FRAMES) {
+  // Higher timeframes first, so they are never crowded out by the 10 min signal.
+  for (const frame of ['24h', '4h', '1h', '10m']) {
     const s = sigs[frame];
     if (s.badge !== 'LONG' && s.badge !== 'SHORT') continue;
 
@@ -106,23 +111,29 @@ async function logNew(price, chp, high, low, now) {
     const windowMs = FRAME_MINUTES[frame] * 60 * 1000;
     const stateRef = META.doc('state');
     const tradeRef = db.collection(TRADES).doc();
+    let issued = false;
 
     await db.runTransaction(async (tx) => {
       const st = await tx.get(stateRef);
       const last = st.exists ? (st.data().lastOpened || {}) : {};
-      if (last[frame] && now - last[frame] < windowMs) return; // cooldown: one trade per window
-      const openQ = await tx.get(db.collection(TRADES).where('status', '==', 'open').where('frame', '==', frame).limit(1));
-      if (!openQ.empty) return;
+      if (last[frame] && now - last[frame] < SPACING_MIN[frame] * 60000) return; // same-timeframe spacing
+
+      // Signals already issued in this session (single-field range query, no index needed).
+      const inSlot = (await tx.get(db.collection(TRADES).where('openedAt', '>=', sStart))).docs
+        .map((d) => d.data());
+      if (inSlot.length >= SLOT_TOTAL) return;                                    // session full (5)
+      if (inSlot.filter((t) => t.frame === frame).length >= SLOT_QUOTA[frame]) return; // timeframe quota used
 
       tx.set(tradeRef, {
         frame, dir: s.badge, sig: s.sig, conf: s.conf, reversal: !!s.reversal,
         entry: price, sl: lv.sl, tp1: lv.tp1, tp2: lv.tp2,
-        status: 'open', openedAt: now, expiresAt: now + windowMs,
+        status: 'open', openedAt: now, expiresAt: now + windowMs, slot,
       });
       tx.set(stateRef, { lastOpened: { [frame]: now } }, { merge: true });
       if (!st.exists || !st.data().since) tx.set(stateRef, { since: now }, { merge: true });
-      opened++;
+      issued = true;
     });
+    if (issued) opened++;
   }
   return opened;
 }
@@ -230,7 +241,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json(await runJob());
     }
 
-    res.setHeader('Cache-Control', 's-maxage=120, stale-while-revalidate=300');
+    res.setHeader('Cache-Control', 's-maxage=30, stale-while-revalidate=60');
     return res.status(200).json(await publicStats());
   } catch (e) {
     console.error('track-record failed:', e.message);
