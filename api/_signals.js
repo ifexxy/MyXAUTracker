@@ -99,4 +99,31 @@ function levelsFor(frame, dir, entry, atr, sess) {
   };
 }
 
-module.exports = { getSessionInfo, estimateATR, computeEntrySignals, levelsFor, FRAME_MINUTES };
+/* ── Daily signal cap ─────────────────────────────────────────────────────────────
+   The engine above is unchanged (trend and reversal signals, all four timeframes).
+   Only the NUMBER OF SIGNALS ISSUED is limited: 5 per session, 15 per UTC day.
+   Sessions (UTC): morning 00-08 (Asian), afternoon 08-16 (London), evening 16-24 (New York).
+   Because the 10 min signal fires far more often than the others, a first-come cap would
+   fill every session with 10 min signals and the track record could not compare timeframes.
+   So each timeframe has its own quota inside a session; the quotas add up to 5.
+   Change the numbers here to tune it. SPACING_MIN stops the same timeframe issuing two
+   near-identical signals back to back (also across a session boundary). */
+const SLOT_TOTAL = 5;
+const SLOT_QUOTA = { '10m': 2, '1h': 1, '4h': 1, '24h': 1 };
+const SPACING_MIN = { '10m': 10, '1h': 60, '4h': 120, '24h': 240 };
+const DAY_TOTAL = SLOT_TOTAL * 3;
+
+function slotOf(ms) {
+  const h = new Date(ms).getUTCHours();
+  return h < 8 ? 'morning' : h < 16 ? 'afternoon' : 'evening';
+}
+function slotStart(ms) {
+  const d = new Date(ms);
+  const h = d.getUTCHours();
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h < 8 ? 0 : h < 16 ? 8 : 16);
+}
+
+module.exports = {
+  getSessionInfo, estimateATR, computeEntrySignals, levelsFor, FRAME_MINUTES,
+  SLOT_TOTAL, SLOT_QUOTA, SPACING_MIN, DAY_TOTAL, slotOf, slotStart,
+};
