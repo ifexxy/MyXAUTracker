@@ -12,6 +12,27 @@ import { doc, getDoc } from 'firebase/firestore';
 import type { UserData } from '@/types';
 
 /* ══════════════════════════════════════════════════════════════
+   ISSUED SIGNALS (capped: 5 per session, 15 per UTC day, decided by the server)
+══════════════════════════════════════════════════════════════ */
+interface IssuedSignal {
+  id: string; frame: '10m' | '1h' | '4h' | '24h'; dir: 'LONG' | 'SHORT';
+  sig: string; conf: number; entry: number; sl: number; tp1: number;
+  status: 'open' | 'win' | 'loss' | 'expired'; exitPrice: number | null; openedAt: number;
+}
+const ISSUED_FRAME: Record<string, string> = { '10m': '10 min', '1h': '1 hour', '4h': '4 hour', '24h': '24 hour' };
+const ISSUED_STATUS: Record<string, { label: string; cls: string }> = {
+  open:    { label: 'OPEN',    cls: 'live-badge' },
+  win:     { label: 'WIN',     cls: 'bull' },
+  loss:    { label: 'LOSS',    cls: 'bear' },
+  expired: { label: 'EXPIRED', cls: 'wait' },
+};
+const SLOT_LIST = [
+  { key: 'morning',   label: 'Morning',   from: 0,  to: 8  },
+  { key: 'afternoon', label: 'Afternoon', from: 8,  to: 16 },
+  { key: 'evening',   label: 'Evening',   from: 16, to: 24 },
+];
+
+/* ══════════════════════════════════════════════════════════════
    MARKET SESSION
 ══════════════════════════════════════════════════════════════ */
 function getSessionInfo() {
@@ -336,7 +357,8 @@ export default function PredictPage() {
 const [copyDone, setCopyDone] = useState(false);
   /* ── Notifications ── */
   const [notifEnabled, setNotifEnabled] = useState(false);
-  const prevSignalsRef = useRef<Record<string, string>>({});
+  const seenIdsRef = useRef<Set<string> | null>(null);
+  const [issued, setIssued] = useState<IssuedSignal[] | null>(null);
   const swRegRef = useRef<ServiceWorkerRegistration | null>(null);
 
   /* Register service worker for mobile notification support */
@@ -457,32 +479,41 @@ const allSigs = pred && !rangeMissing
   const locked = !hasAccess;
   const sigs = locked ? null : allSigs;
 
-const sig10m = sigs?.e10m.sig ?? '';
-const sig1h  = sigs?.e1h.sig  ?? '';
-const sig4h  = sigs?.e4h.sig  ?? '';
-const sig24h = sigs?.e24h.sig ?? '';
-
-  /* ── Signal change notifications ── */
+  /* ── Today's issued signals (the server issues at most 15 a day) ── */
   useEffect(() => {
-  if (!mounted || !notifEnabled || !sig10m) return;
+    if (!mounted || locked) return;
+    let alive = true;
+    const load = async () => {
+      try {
+        const r = await fetch('/api/track-record');
+        if (!r.ok) return;
+        const d = await r.json();
+        const dayStart = Math.floor(Date.now() / 86400000) * 86400000;
+        const list: IssuedSignal[] = (d.recent || []).filter((t: IssuedSignal) => t.openedAt >= dayStart);
+        if (alive) setIssued(list);
+      } catch {}
+    };
+    load();
+    const id = setInterval(load, 30000);
+    return () => { alive = false; clearInterval(id); };
+  }, [mounted, locked]);
 
-  const current: Record<string, string> = {
-    '10m': sig10m, '1h': sig1h, '4h': sig4h, '24h': sig24h,
-  };
-
-  const prev = prevSignalsRef.current;
-
-  Object.entries(current).forEach(([frame, sig]) => {
-    if (!prev[frame] || prev[frame] === sig) return;
-    showNotif(`XAU/USD ${frame} Signal Changed`, {
-      body: `${prev[frame]} → ${sig}`,
-      icon: '/favicon.ico',
-      tag: `xau-signal-${frame}`,
+  /* ── New signal notifications (first load is silent) ── */
+  useEffect(() => {
+    if (!issued) return;
+    const seen = seenIdsRef.current;
+    if (!seen) { seenIdsRef.current = new Set(issued.map(t => t.id)); return; }
+    issued.forEach(t => {
+      if (seen.has(t.id)) return;
+      seen.add(t.id);
+      if (!notifEnabled) return;
+      showNotif(`XAU/USD ${ISSUED_FRAME[t.frame]} ${t.dir === 'LONG' ? 'BUY' : 'SELL'} signal`, {
+        body: `${t.sig} · Entry $${fmtPrice(t.entry)} · TP $${fmtPrice(t.tp1)} · SL $${fmtPrice(t.sl)}`,
+        icon: '/favicon.ico',
+        tag: `xau-signal-${t.id}`,
+      });
     });
-  });
-
-  prevSignalsRef.current = current;
-}, [sig10m, sig1h, sig4h, sig24h, notifEnabled, mounted]);
+  }, [issued, notifEnabled]);
 
   /* ── Notification permission request ── */
   async function requestNotifPermission() {
@@ -1252,7 +1283,7 @@ const sig24h = sigs?.e24h.sig ?? '';
       <div className="tl-outer-card">
         <div className="tl-card-header">
           <i className="fa-solid fa-bolt" />
-          <span className="tl-card-header-label">Entry Signals</span>
+          <span className="tl-card-header-label">Today&apos;s Signals{issued ? ` · ${issued.length}/15` : ''}</span>
           <button
             onClick={notifEnabled ? () => setNotifEnabled(false) : requestNotifPermission}
             style={{
@@ -1293,39 +1324,62 @@ const sig24h = sigs?.e24h.sig ?? '';
     </div>
   </div>
 )}
-        {/* Signal rows */}
-        {sigs && [
-          { key: '10m',     frame: '10 min',  sig: sigs.e10m },
-          { key: '1h',      frame: '1 hour',  sig: sigs.e1h  },
-          { key: '4h',      frame: '4 hour',  sig: sigs.e4h  },
-          { key: '24h-sig', frame: '24 hour', sig: sigs.e24h },
-        ].map(item => (
-          <div key={item.key} className="tl-row">
-            <div className="tl-dot" />
-            <span className="tl-frame">{item.frame}</span>
-            <div className="tl-main">
-              <div className="tl-value">{item.sig.sig}</div>
-              <div className="tl-conf-row">
-                <div className="tl-conf-bar">
-                  <div className="tl-conf-fill" style={{ width: `${item.sig.conf}%`, background: tlConfColor(item.sig.conf) }} />
-                </div>
-                <span className="tl-conf-pct">{item.sig.conf}%</span>
-              </div>
-            </div>
-            <span className={`tl-badge ${item.sig.badgeCls}`}>{item.sig.badgeTxt}</span>
-            <button className="tl-info-btn" onClick={() => openPopup(item.key)} aria-label={`${item.frame} details`}>
-              <i className="fa-solid fa-circle-info" />
-            </button>
-            <button
-  className="tl-info-btn"
-  onClick={() => shareSignal(item.frame, item.sig)}
-  aria-label={`Share ${item.frame} signal`}
-  title="Share as image"
->
-  <i className="fa-solid fa-share-nodes" />
-</button>
+        {/* Session counters */}
+        {issued && !rangeMissing && (
+          <div style={{ display: 'flex', gap: 6, padding: '2px 16px 10px', flexWrap: 'wrap' }}>
+            {SLOT_LIST.map(sl => {
+              const n = issued.filter(t => { const h = new Date(t.openedAt).getUTCHours(); return h >= sl.from && h < sl.to; }).length;
+              const hNow = new Date().getUTCHours();
+              const current = hNow >= sl.from && hNow < sl.to;
+              return (
+                <span key={sl.key} style={{
+                  fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 20,
+                  background: current ? 'var(--gold-bg)' : 'var(--bg-3)',
+                  color: current ? 'var(--gold)' : 'var(--ink-3)',
+                }}>
+                  {sl.label} {n}/5
+                </span>
+              );
+            })}
           </div>
-        ))}
+        )}
+
+        {issued && issued.length === 0 && !rangeMissing && (
+          <div className="tl-row" style={{ justifyContent: 'center', textAlign: 'center', padding: '22px 16px', flexDirection: 'column', gap: 6 }}>
+            <div className="tl-value">No signal issued yet today</div>
+            <div style={{ fontSize: 12, color: 'var(--ink-3)', lineHeight: 1.55, maxWidth: 320 }}>
+              We issue at most 15 signals a day, 5 per session (morning, afternoon, evening, UTC). New signals appear here automatically.
+            </div>
+          </div>
+        )}
+
+        {/* Issued signal rows, newest first */}
+        {issued && issued.map(t => {
+          const st = ISSUED_STATUS[t.status];
+          return (
+            <div key={t.id} className="tl-row">
+              <div className="tl-dot" />
+              <span className="tl-frame">{ISSUED_FRAME[t.frame]}</span>
+              <div className="tl-main">
+                <div className="tl-value" style={{ color: t.dir === 'LONG' ? 'var(--green)' : 'var(--red)' }}>{t.sig}</div>
+                <div className="tl-conf-row">
+                  <div className="tl-conf-bar">
+                    <div className="tl-conf-fill" style={{ width: `${t.conf}%`, background: tlConfColor(t.conf) }} />
+                  </div>
+                  <span className="tl-conf-pct">{t.conf}%</span>
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--ink-3)', marginTop: 4, lineHeight: 1.6 }}>
+                  Entry ${fmtPrice(t.entry)} · TP ${fmtPrice(t.tp1)} · SL ${fmtPrice(t.sl)}
+                  {t.exitPrice != null && t.status !== 'expired' ? ` · Exit $${fmtPrice(t.exitPrice)}` : ''}
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--ink-4)', marginTop: 1 }}>
+                  {new Date(t.openedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </div>
+              </div>
+              <span className={`tl-badge ${st.cls}`}>{st.label}</span>
+            </div>
+          );
+        })}
       </div>
       )}
 
