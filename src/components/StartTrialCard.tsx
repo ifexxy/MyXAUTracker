@@ -88,7 +88,7 @@ export default function StartTrialCard({ onActivated }: { onActivated?: () => vo
         Start your 3-day trial for <span style={{ color: 'var(--gold)' }}>$1</span>
       </div>
       <p style={{ fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.6, marginBottom: 14 }}>
-        A one-time payment of <strong style={{ color: 'var(--ink)' }}>₦1,500 (about $1)</strong> unlocks full access to the gold and Bitcoin forecasts, signals and the Minds community for 3 days. It keeps trials for real traders and stops repeat accounts.
+        A one-time payment of <strong style={{ color: 'var(--ink)' }}>₦1,500 (about $1)</strong> unlocks full access to the gold and Bitcoin forecasts, signals and the Minds community for 3 days excl. weekends. This is to stop trial accounts abuse.
       </p>
 
       <button
