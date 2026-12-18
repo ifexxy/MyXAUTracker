@@ -1,4 +1,5 @@
 const { db } = require('./_firebase');
+const { addBusinessDays } = require('./_access');
 
 /* The paid trial: a one-time payment starts a 3-day trial.
    $1 is charged as NGN (same rate the app already uses: $10 = ₦15,000). */
@@ -50,7 +51,8 @@ async function activateTrial(uid, tx) {
       return { status: 409, error: 'A trial has already been used on this account.' };
 
     const now = new Date();
-    const trialEndsAt = new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString();
+    // Saturdays and Sundays do not count towards the trial (see _access.js).
+    const trialEndsAt = new Date(addBusinessDays(now.getTime(), TRIAL_DAYS)).toISOString();
 
     t.set(claimRef, {
       uid,
