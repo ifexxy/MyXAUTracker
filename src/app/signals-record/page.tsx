@@ -1,19 +1,22 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Footer from '@/components/Footer';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface Trade {
   id: string; frame: string; dir: 'LONG' | 'SHORT'; entry: number; sl: number; tp1: number;
   status: 'open' | 'win' | 'loss' | 'expired'; exitPrice: number | null;
   openedAt: number; closedAt: number | null; reversal?: boolean;
+  masked?: boolean; // an OPEN signal hidden from people without access
 }
 interface Row { win: number; loss: number; expired: number; winRate: number | null }
 interface Stats {
   since: number | null; total: Row; frames: Record<string, Row>; recent: Trade[]; open: number;
   reversal?: Row; standard?: Row; todayStart?: number;
   today?: Row & { open: number };
+  access?: boolean;
 }
 
 const FRAME_LABEL: Record<string, string> = { '10m': '10 min', '1h': '1 hour', '4h': '4 hour', '24h': '24 hour' };
@@ -52,17 +55,30 @@ export default function TrackRecordPage() {
   const [error, setError] = useState(false);
 
   // Today = current UTC day. Reload every minute, which also picks up the new day after 00:00 UTC.
+  // Logged-in users send their token so the server can tell whether they have access.
+  // Without access, open (live) signals come back hidden: the server decides, not the page.
+  const { user, loading: authLoading, getIdToken } = useAuth();
+  const getIdTokenRef = useRef(getIdToken);
+  getIdTokenRef.current = getIdToken;
   useEffect(() => {
+    if (authLoading) return;
     let alive = true;
-    const load = () =>
-      fetch('/api/track-record')
-        .then(r => (r.ok ? r.json() : Promise.reject()))
-        .then(d => { if (alive) { setStats(d); setError(false); } })
-        .catch(() => { if (alive) setStats(prev => { if (!prev) setError(true); return prev; }); });
+    const load = async () => {
+      try {
+        const token = user ? await getIdTokenRef.current() : null;
+        const r = await fetch('/api/track-record', { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+        if (!r.ok) throw new Error('bad response');
+        const d = await r.json();
+        if (alive) { setStats(d); setError(false); }
+      } catch {
+        if (alive) setStats(prev => { if (!prev) setError(true); return prev; });
+      }
+    };
     load();
     const id = setInterval(load, 60000);
     return () => { alive = false; clearInterval(id); };
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, user?.uid]);
 
   // Guard against a cached response from before midnight UTC: only show entries opened today.
   const dayStart = Math.floor(Date.now() / 86400000) * 86400000;
@@ -92,7 +108,7 @@ export default function TrackRecordPage() {
     <>
       <section className="px-[20px] pt-[28px] pb-[18px] text-center">
         <h1 style={{ fontSize: 38, fontWeight: 800, letterSpacing: -1.3, color: 'var(--ink)' }}>
-          Track Record<span style={{ color: 'var(--gold)' }}>.</span>
+          Signals Record<span style={{ color: 'var(--gold)' }}>.</span>
         </h1>
         <p style={{ maxWidth: 340, margin: '14px auto 0', color: 'var(--ink-2)', fontSize: 14, lineHeight: 1.65 }}>
           Every XAU/USD entry signal we issue is logged automatically and checked against the market. Wins and losses, nothing hidden.
@@ -228,13 +244,34 @@ export default function TrackRecordPage() {
           <div className="mx-[20px] mb-[14px]" style={card}>
             <h2 style={{ fontSize: 15, fontWeight: 800, color: 'var(--ink)' }}>Today&apos;s signal entries</h2>
             <div style={{ fontSize: 11, color: 'var(--ink-3)', margin: '3px 0 12px' }}>
-              {todayLabel} · resets daily at 00:00 UTC (1:00 AM Lagos)
+              {todayLabel} · resets daily at 00:00 UTC +0
             </div>
             {todays.length === 0 && (
               <div style={{ fontSize: 13, color: 'var(--ink-3)' }}>No signal entries yet today. New entries appear here as they are issued.</div>
             )}
             {todays.map((t, i) => {
               const st = STATUS[t.status];
+              if (t.masked) {
+                return (
+                  <div key={t.id} style={{ padding: '10px 0', borderTop: i ? '1px solid var(--border)' : 'none' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink)' }}>
+                        <i className="fa-solid fa-lock" style={{ color: 'var(--gold)', marginRight: 8, fontSize: 12 }} />
+                        {FRAME_LABEL[t.frame]} signal in progress
+                      </div>
+                      <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.06em', padding: '3px 8px',
+                        borderRadius: 20, color: st.color, background: st.bg }}>{st.label}</span>
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 4, lineHeight: 1.6 }}>
+                      Direction, entry, take profit and stop loss of live signals are for members. The result appears here once the trade closes.{' '}
+                      {user
+                        ? <Link href="/subscribe" style={{ color: 'var(--gold)', fontWeight: 700 }}>Get access</Link>
+                        : <><Link href="/signup" style={{ color: 'var(--gold)', fontWeight: 700 }}>Create an account</Link> or <Link href="/login" style={{ color: 'var(--gold)', fontWeight: 700 }}>sign in</Link></>}
+                    </div>
+                    <div style={{ fontSize: 11, color: 'var(--ink-4)', marginTop: 2 }}>{when(t.openedAt)}</div>
+                  </div>
+                );
+              }
               return (
                 <div key={t.id} style={{ padding: '10px 0', borderTop: i ? '1px solid var(--border)' : 'none' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
