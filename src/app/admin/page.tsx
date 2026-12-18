@@ -538,8 +538,8 @@ export default function AdminPage() {
                   <label style={{ display: 'block', fontSize: 11, color: 'var(--ink-3)', textTransform: 'uppercase', letterSpacing: '.09em', fontWeight: 800, marginTop: 0 }}>Unit</label>
                   <select value={accessUnit} onChange={(e) => setAccessUnit(e.target.value)}
                     style={{ width: '100%', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 12, color: 'var(--ink)', fontSize: 14, padding: '12px 14px', outline: 'none' }}>
-                    <option value="days">Days</option>
-                    <option value="months">Months</option>
+                    <option value="days">Days (Sat/Sun not counted)</option>
+                    <option value="months">Months (Sat/Sun not counted)</option>
                   </select>
                 </div>
               </div>
