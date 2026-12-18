@@ -174,7 +174,7 @@ export default function SubscribePage() {
             <span style={{ fontSize: 38, fontWeight: 700, color: 'var(--ink)', lineHeight: 1, letterSpacing: -1, fontVariantNumeric: 'tabular-nums', transition: 'color 0.22s' }}>10</span>
             <span style={{ fontSize: 13, color: 'var(--ink-3)', transition: 'color 0.22s' }}>/mo</span>
           </div>
-          <div className="plan-cycle" style={{ fontSize: 11, color: 'var(--ink-4)', marginBottom: 18, transition: 'color 0.22s' }}>or ₦15,000/mo for Nigerian residents · Billed monthly · Cancel anytime</div>
+          <div className="plan-cycle" style={{ fontSize: 11, color: 'var(--ink-4)', marginBottom: 18, transition: 'color 0.22s' }}>or ₦15,000/mo for Nigerian residents · Billed monthly · Cancel anytime · Excl. Weekends</div>
 
           <ul className="plan-features" style={{ listStyle: 'none', padding: 0, margin: '0 0 20px', borderTop: '1px solid var(--border)', transition: 'border-color 0.22s' }}>
             {[
