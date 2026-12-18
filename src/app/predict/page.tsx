@@ -346,7 +346,7 @@ export default function PredictPage() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
 
-  const { user, loading: authLoading, signOut } = useAuth();
+  const { user, loading: authLoading, signOut, getIdToken } = useAuth();
   const { price, loading: priceLoading } = useGoldPrice();
   const { theme } = useTheme();
   const tvRef = useRef<HTMLDivElement>(null);
@@ -359,6 +359,8 @@ const [copyDone, setCopyDone] = useState(false);
   const [notifEnabled, setNotifEnabled] = useState(false);
   const seenIdsRef = useRef<Set<string> | null>(null);
   const [issued, setIssued] = useState<IssuedSignal[] | null>(null);
+  const getIdTokenRef = useRef(getIdToken);
+  getIdTokenRef.current = getIdToken; // keep the latest, without making the effect below depend on it
   const swRegRef = useRef<ServiceWorkerRegistration | null>(null);
 
   /* Register service worker for mobile notification support */
@@ -485,11 +487,13 @@ const allSigs = pred && !rangeMissing
     let alive = true;
     const load = async () => {
       try {
-        const r = await fetch('/api/track-record');
+        // The server only returns live (open) signals to people with access, so send the login token.
+        const token = await getIdTokenRef.current();
+        const r = await fetch('/api/track-record', { headers: token ? { Authorization: `Bearer ${token}` } : {} });
         if (!r.ok) return;
         const d = await r.json();
         const dayStart = Math.floor(Date.now() / 86400000) * 86400000;
-        const list: IssuedSignal[] = (d.recent || []).filter((t: IssuedSignal) => t.openedAt >= dayStart);
+        const list: IssuedSignal[] = (d.recent || []).filter((t: IssuedSignal & { masked?: boolean }) => t.openedAt >= dayStart && !t.masked);
         if (alive) setIssued(list);
       } catch {}
     };
