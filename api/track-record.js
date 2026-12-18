@@ -1,5 +1,6 @@
 const { FieldValue } = require('firebase-admin/firestore');
-const { db } = require('./_firebase');
+const { db, adminAuth } = require('./_firebase');
+const { hasAccess } = require('./_access');
 const {
   getSessionInfo, estimateATR, computeEntrySignals, levelsFor, FRAME_MINUTES,
   SLOT_TOTAL, SLOT_QUOTA, SPACING_MIN, slotOf, slotStart,
@@ -165,6 +166,43 @@ function raw_reversal(statsSnap) {
   return { win: c.win || 0, loss: c.loss || 0, expired: c.expired || 0 };
 }
 
+/* Open (live) signals are for members only. Anyone can see closed trades, which is the proof,
+   but a trade that is still OPEN only shows its timeframe and time to people without access.
+   The check happens here on the server, not in the page, so it cannot be bypassed in the browser.
+   Access = the same rule as the predict page (trial, paid plan or manual access, not banned). */
+const accessCache = new Map(); // uid -> { at, ok }, kept for 60 s per warm instance to save Firestore reads
+async function requesterHasAccess(req) {
+  const h = req.headers?.authorization || '';
+  if (!h.startsWith('Bearer ')) return false;
+  let uid;
+  try { uid = (await adminAuth.verifyIdToken(h.slice(7))).uid; } catch { return false; }
+  const c = accessCache.get(uid);
+  if (c && Date.now() - c.at < 60000) return c.ok;
+  const snap = await db.collection('users').doc(uid).get();
+  const ok = snap.exists && hasAccess(snap.data());
+  if (accessCache.size > 500) accessCache.clear();
+  accessCache.set(uid, { at: Date.now(), ok });
+  return ok;
+}
+
+function maskOpen(stats) {
+  return {
+    ...stats,
+    recent: stats.recent.map((t) => (t.status === 'open'
+      ? { id: t.id, frame: t.frame, status: 'open', openedAt: t.openedAt, masked: true }
+      : t)),
+  };
+}
+
+// One shared snapshot per warm instance for 15 s, so many viewers do not each cost 15+ reads.
+let statsCache = { at: 0, data: null };
+async function cachedStats() {
+  if (statsCache.data && Date.now() - statsCache.at < 15000) return statsCache.data;
+  const data = await publicStats();
+  statsCache = { at: Date.now(), data };
+  return data;
+}
+
 async function publicStats() {
   const todayStart = dayStartUtc(Date.now());
   const [statsSnap, stateSnap, daySnap, recentSnap] = await Promise.all([
@@ -228,6 +266,7 @@ async function publicStats() {
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', 'https://www.xautracker.com');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
 
@@ -241,8 +280,14 @@ module.exports = async function handler(req, res) {
       return res.status(200).json(await runJob());
     }
 
-    res.setHeader('Cache-Control', 's-maxage=30, stale-while-revalidate=60');
-    return res.status(200).json(await publicStats());
+    const hasAuth = !!req.headers?.authorization;
+    const full = hasAuth ? await requesterHasAccess(req) : false;
+    const stats = await cachedStats();
+
+    // A response that may contain open signals is never cached by the CDN.
+    res.setHeader('Vary', 'Authorization');
+    res.setHeader('Cache-Control', hasAuth ? 'private, no-store' : 's-maxage=30, stale-while-revalidate=60');
+    return res.status(200).json({ ...(full ? stats : maskOpen(stats)), access: full });
   } catch (e) {
     console.error('track-record failed:', e.message);
     return res.status(500).json({ error: 'Track record unavailable' });
