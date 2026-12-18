@@ -1,4 +1,5 @@
 const { db } = require('./_firebase');
+const { addBusinessDays } = require('./_access');
 const crypto = require('crypto');
 const { TRIAL_REF_PREFIX, uidFromTrialRef, isValidTrialPayment, activateTrial } = require('./_trial');
 
@@ -47,9 +48,8 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({ error: 'Could not extract UID from tx_ref' });
       }
 
-      const currentPeriodEnd = new Date(
-        Date.now() + 30 * 24 * 60 * 60 * 1000
-      ).toISOString();
+      // 30 days of access, not counting Saturdays and Sundays (see _access.js)
+      const currentPeriodEnd = new Date(addBusinessDays(Date.now(), 30)).toISOString();
 
       await db.collection('users').doc(uid).update({
         subscriptionStatus: 'active',
