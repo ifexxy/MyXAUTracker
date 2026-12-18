@@ -1,5 +1,6 @@
 const { FieldValue } = require('firebase-admin/firestore');
 const { db, adminAuth } = require('./_firebase');
+const { addBusinessMs } = require('./_access');
 
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', 'https://www.xautracker.com');
@@ -136,13 +137,16 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    let expiresAt;
+    // Saturdays and Sundays do not count (see _access.js): the calendar length is worked out
+    // first (days, or months), then the weekend time inside it is added on top.
+    let calendarEnd;
     if (unit === 'months') {
-      expiresAt = new Date(baseDate);
-      expiresAt.setMonth(expiresAt.getMonth() + amount);
+      calendarEnd = new Date(baseDate);
+      calendarEnd.setMonth(calendarEnd.getMonth() + amount);
     } else {
-      expiresAt = new Date(baseDate.getTime() + amount * 24 * 60 * 60 * 1000);
+      calendarEnd = new Date(baseDate.getTime() + amount * 24 * 60 * 60 * 1000);
     }
+    const expiresAt = new Date(addBusinessMs(baseDate.getTime(), calendarEnd.getTime() - baseDate.getTime()));
 
     await userRef.update({
       manualAccess:          true,
