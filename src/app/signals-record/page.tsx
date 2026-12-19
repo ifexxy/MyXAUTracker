@@ -129,6 +129,7 @@ export default function TrackRecordPage() {
 
       {stats && (
         <>
+          <div className="dt-2">
           <div className="mx-[20px] mb-[14px]" style={{ ...card, textAlign: 'center', padding: '22px 16px' }}>
             <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', color: 'var(--ink-3)', textTransform: 'uppercase' }}>
               Overall win rate
@@ -169,6 +170,9 @@ export default function TrackRecordPage() {
             </div>
           </div>
 
+          </div>{/* /dt-2 overall + today */}
+
+          <div className="dt-2">
           <div className="mx-[20px] mb-[14px]" style={card}>
             <h2 style={{ fontSize: 15, fontWeight: 800, color: 'var(--ink)', marginBottom: 12 }}>By timeframe</h2>
             {FRAMES.map((f, i) => {
@@ -241,6 +245,12 @@ export default function TrackRecordPage() {
             </div>
           )}
 
+          </div>{/* /dt-2 timeframe + reversal */}
+        </>
+      )}
+
+      <div className="dt-2">
+        {stats && (
           <div className="mx-[20px] mb-[14px]" style={card}>
             <h2 style={{ fontSize: 15, fontWeight: 800, color: 'var(--ink)' }}>Today&apos;s signal entries</h2>
             <div style={{ fontSize: 11, color: 'var(--ink-3)', margin: '3px 0 12px' }}>
@@ -297,9 +307,7 @@ export default function TrackRecordPage() {
               );
             })}
           </div>
-        </>
-      )}
-
+        )}
       <div className="mx-[20px] mb-[14px]" style={card}>
         <h2 style={{ fontSize: 15, fontWeight: 800, color: 'var(--ink)', marginBottom: 12 }}>How it is measured</h2>
         <div style={{ fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.75 }}>
@@ -317,6 +325,7 @@ export default function TrackRecordPage() {
           </p>
         </div>
       </div>
+      </div>{/* /dt-2 recent + method */}
 
       <div className="mx-[20px] mb-[18px]" style={{ fontSize: 12, color: 'var(--ink-3)', lineHeight: 1.65 }}>
         Past results do not guarantee future performance. Signals are algorithmic estimates, not financial advice. Trading gold carries significant risk.
