@@ -1,27 +1,61 @@
 'use client';
 
-import { useGoldPrice } from '@/contexts/GoldPriceContext';
-import { fmtPrice } from '@/lib/api';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useAuth } from '@/contexts/AuthContext';
+import { useTheme } from '@/contexts/ThemeContext';
+import { NAV_ITEMS } from '@/components/Drawer';
 
 interface TopbarProps {
   onMenuClick: () => void;
   rightContent?: React.ReactNode;
 }
 
-export default function Topbar({ onMenuClick, rightContent }: TopbarProps) {
+/* Phone: menu button + name (unchanged).
+   Desktop (1024px and up): the menu links sit in the header, with the live gold price,
+   a light/dark switch and the account buttons. The slide-out menu is then not needed. */
+export default function Topbar({ onMenuClick }: TopbarProps) {
   const { price } = useGoldPrice();
+  const { user, loading } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const pathname = usePathname();
+  const isDark = theme === 'dark';
 
   return (
-    <div id="topbar" className="flex items-center justify-between px-[18px] py-[13px] border-b" style={{ borderColor: 'var(--border)', background: 'var(--bg)', position: 'sticky', top: 0, zIndex: 100 }}>
-      <div className="flex items-center gap-[10px]">
-        <button
-          onClick={onMenuClick}
-          className="w-[34px] h-[34px] flex items-center justify-center rounded-[6px]"
-          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink)', fontSize: 15 }}
-        >
-          <i className="fa-solid fa-bars" />
-        </button>
-        <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--ink)' }}>XauTracker</span>
+    <div id="topbar" style={{ zIndex: 100 }}>
+      <div className="topbar-inner" style={{ display: 'flex', alignItems: 'center', width: '100%', margin: '0 auto', justifyContent: 'space-between' }}>
+        <div className="topbar-left">
+          <button
+            onClick={onMenuClick}
+            className="menu-btn mobile-only"
+            aria-label="Open menu"
+          >
+            <i className="fa-solid fa-bars" />
+          </button>
+          <Link href="/" className="topbar-wordmark">XauTracker</Link>
+        </div>
+
+        <nav className="topbar-nav desktop-only" aria-label="Main">
+          {NAV_ITEMS.map((item) => (
+            <Link key={item.href} href={item.href} className={pathname === item.href ? 'active' : ''}>
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        
+          <button className="icon-btn" onClick={toggleTheme} aria-label="Switch light and dark mode">
+            <i className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`} />
+          </button>
+          {!loading && (user ? (
+            <Link href="/account" className="topbar-btn solid">Account</Link>
+          ) : (
+            <>
+              <Link href="/login" className="topbar-btn">Log in</Link>
+              <Link href="/signup" className="topbar-btn solid">Start 3-day trial</Link>
+            </>
+          ))}
+        </div>
       </div>
     </div>
   );
