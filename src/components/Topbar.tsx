@@ -15,7 +15,6 @@ interface TopbarProps {
    Desktop (1024px and up): the menu links sit in the header, with the live gold price,
    a light/dark switch and the account buttons. The slide-out menu is then not needed. */
 export default function Topbar({ onMenuClick }: TopbarProps) {
-  const { price } = useGoldPrice();
   const { user, loading } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const pathname = usePathname();
