@@ -264,6 +264,7 @@ function BottomBanner() {
 
   return (
     <div
+      className="bottom-banner"
       style={{
         position: 'fixed',
         bottom: 0, /* sits just above the bottom nav */
@@ -834,6 +835,8 @@ const allSigs = pred && !rangeMissing
   ══════════════════════════════════════════════════════════════ */
   return (
     <>
+      <div className="dt-grid">
+      <div className="dt-main">
       {/* Account Dashboard */}
       {user && userData && (
         <div className="predict-card" id="account-dashboard" style={{ marginTop: 14, background: 'var(--bg-2)' }}>
@@ -1424,6 +1427,8 @@ const allSigs = pred && !rangeMissing
         })}
       </div>
 
+      </div>{/* /dt-main */}
+      <div className="dt-side">
       {/* Market Signal */}
       <div className="predict-card">
         <h3><i className="fa-solid fa-gauge-high" />Market Signal</h3>
@@ -1536,6 +1541,9 @@ const allSigs = pred && !rangeMissing
           }}>&times;{session.sessionMultiplier.toFixed(2)}</div>
         </div>
       </div>
+
+      </div>{/* /dt-side */}
+      </div>{/* /dt-grid */}
 
       {/* Disclaimer */}
       <div className="disclaimer">
