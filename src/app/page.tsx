@@ -84,12 +84,12 @@ useEffect(() => {
     <>
       {/* Feature cards */}
 {/* HERO */}
-<section style={{ padding: '52px 20px 0', textAlign: 'center' }}>
+<section className="hero-section" style={{ padding: '52px 20px 0', textAlign: 'center' }}>
 
 
 
   {/* H1 */}
-<h1 style={{ fontSize: 36, fontWeight: 700, color: 'var(--ink)', lineHeight: 1.18, letterSpacing: -1, marginBottom: 14 }}>
+<h1 className="hero-h1" style={{ fontSize: 36, fontWeight: 700, color: 'var(--ink)', lineHeight: 1.18, letterSpacing: -1, marginBottom: 14 }}>
   Gold Forecasts.<br />
   <span style={{ color: '#5B5BD6' }}>
     {displayed}
@@ -106,7 +106,7 @@ useEffect(() => {
 </h1>
 
   {/* Sub */}
-  <p style={{ fontSize: 20, color: 'var(--ink-3)', lineHeight: 1.65, maxWidth: 300, margin: '0 auto 26px' }}>
+  <p className="hero-sub" style={{ fontSize: 20, color: 'var(--ink-3)', lineHeight: 1.65, maxWidth: 300, margin: '0 auto 26px' }}>
     Whether you're a pro trader or a newbie, we have the right tools to supercharge your trading experience. 
   </p>
 
@@ -143,6 +143,7 @@ useEffect(() => {
 <br />
 
 
+      <div className="dt-split">
       {/* CTA */}
       <section style={{ padding: '26px 20px', borderBottom: '1px solid var(--border)' }}>
         <h1 style={{ fontSize: 26, fontWeight: 700, color: 'var(--ink)', lineHeight: 1.25, letterSpacing: -0.4, marginBottom: 8 }}>
@@ -186,6 +187,7 @@ useEffect(() => {
           </div>
         ))}
       </section>
+      </div>{/* /dt-split */}
 
       <Footer />
     </>
