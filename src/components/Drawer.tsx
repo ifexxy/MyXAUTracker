@@ -9,7 +9,7 @@ interface DrawerProps {
   onClose: () => void;
 }
 
-const NAV_ITEMS = [
+export const NAV_ITEMS = [
   { href: '/', label: 'Home' },
   { href: '/minds', label: 'Minds' },
   { href: '/predict', label: 'XAU Forecast' },
