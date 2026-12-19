@@ -43,7 +43,8 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
           ))}
         </nav>
 
-        
+        <div className="topbar-right desktop-only">
+          
           <button className="icon-btn" onClick={toggleTheme} aria-label="Switch light and dark mode">
             <i className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`} />
           </button>
