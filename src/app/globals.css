@@ -506,3 +506,95 @@ footer { padding: 24px 16px 48px; border-top: 1px solid var(--border); margin-to
 
 /* FontAwesome fallback */
 .fa-solid, .fa-regular, .fa-brands { font-family: "Font Awesome 6 Free"; }
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   DESKTOP + TABLET LAYOUT
+   Phones (under 768px) are unchanged. Everything below only applies to wider screens.
+   #content[data-layout] is set in RootLayoutClient from the page address:
+     narrow  text pages, account, subscribe, news      720px, centred
+     form    login and sign up                         520px, centred
+     wide    home, signals record, admin               full width, 1240px
+     grid    the three forecast pages                  1240px, two columns on desktop
+══════════════════════════════════════════════════════════════════════════ */
+.desktop-only { display: none; }
+
+@media (min-width: 768px) {
+  #app-shell { max-width: none; }
+  #content { width: 100%; margin: 0 auto; }
+  #content[data-layout="narrow"],
+  #content[data-layout="wide"],
+  #content[data-layout="grid"] { max-width: 720px; }
+  #content[data-layout="form"] { max-width: 520px; padding-top: 24px; }
+
+  /* Bottom-sheet popups: keep them a phone-sized sheet in the middle of a wide screen */
+  .tl-popup {
+    left: 50%; right: auto; width: 480px; max-width: calc(100vw - 24px);
+    transform: translate(-50%, 100%);
+  }
+  .tl-popup.open { transform: translate(-50%, 0); }
+}
+
+@media (min-width: 1024px) {
+  .mobile-only { display: none !important; }
+  .desktop-only { display: flex; }
+
+  #content[data-layout="wide"],
+  #content[data-layout="grid"] { max-width: 1240px; padding: 0 24px; }
+  #content[data-layout="narrow"] { max-width: 760px; }
+
+  /* Header */
+  #topbar { padding: 12px 24px; }
+  .topbar-inner { max-width: 1192px; }
+  .topbar-nav { align-items: center; gap: 2px; margin: 0 auto 0 28px; }
+  .topbar-nav a {
+    font-size: 13px; font-weight: 600; color: var(--ink-3);
+    padding: 8px 12px; border-radius: 8px; transition: background .14s, color .14s;
+  }
+  .topbar-nav a:hover { background: var(--bg-2); color: var(--ink); }
+  .topbar-nav a.active { background: var(--bg-2); color: var(--ink); }
+  .topbar-right { gap: 10px; }
+  .topbar-price {
+    display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700;
+    color: var(--ink); background: var(--bg-2); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 20px; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .topbar-price small { font-size: 10px; font-weight: 700; color: var(--ink-4); letter-spacing: .06em; }
+  .topbar-btn {
+    font-size: 13px; font-weight: 700; padding: 8px 16px; border-radius: 8px;
+    border: 1px solid var(--border); color: var(--ink-2); background: transparent; white-space: nowrap;
+  }
+  .topbar-btn:hover { background: var(--bg-2); }
+  .topbar-btn.solid { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .topbar-btn.solid:hover { opacity: .85; background: var(--ink); }
+
+  /* Forecast pages: chart, signals and forecasts on the left, the four info cards on the right.
+     Each child already has 16px side margins on a phone, so the columns pull out by 16px
+     and the cards line up with the column edges. */
+  .dt-grid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 24px; align-items: start; }
+  .dt-main, .dt-side { margin: 0 -16px; min-width: 0; }
+  /* The price strip, stat boxes and session chips run edge to edge on a phone; in a column
+     they line up with the cards instead. */
+  .dt-main .live-strip, .dt-main .stats-grid-3, .dt-main .session-row {
+    margin-left: 16px; margin-right: 16px; padding-left: 0; padding-right: 0;
+  }
+  .dt-main .live-strip { padding-top: 22px; }
+
+  /* Two cards side by side (track record) */
+  .dt-2 { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; align-items: start; }
+  .dt-2 > * { margin-left: 0 !important; margin-right: 0 !important; }
+
+  /* Landing page */
+  .hero-h1 { font-size: 60px !important; letter-spacing: -2px !important; }
+  .hero-sub { max-width: 620px !important; font-size: 21px !important; }
+  .hero-section { padding-top: 84px !important; }
+  .dt-split { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0; border-top: 1px solid var(--border); }
+  .dt-split > section { padding: 40px 32px !important; border-bottom: none !important; }
+  .dt-split > section + section { border-left: 1px solid var(--border); }
+
+  /* The promo strip pinned to the bottom of phone screens is not needed next to a full menu */
+  .bottom-banner { display: none !important; }
+
+  /* Footer: one tidy row */
+  footer { padding-left: 0; padding-right: 0; }
+}
