@@ -488,6 +488,8 @@ export default function BitcoinPredictPage() {
   ══════════════════════════════════════════════════════════════ */
   return (
     <>
+      <div className="dt-grid">
+      <div className="dt-main">
       {/* Account Dashboard */}
       {user && userData && (
         <div className="predict-card" style={{ marginTop: 14, background: 'var(--bg-2)' }}>
@@ -734,6 +736,8 @@ export default function BitcoinPredictPage() {
         })}
       </div>
 
+      </div>{/* /dt-main */}
+      <div className="dt-side">
       {/* Market Signal */}
       <div className="predict-card">
         <h3><i className="fa-solid fa-gauge-high" />Market Signal</h3>
@@ -846,6 +850,9 @@ export default function BitcoinPredictPage() {
           }}>&times;{session.sessionMultiplier.toFixed(2)}</div>
         </div>
       </div>
+
+      </div>{/* /dt-side */}
+      </div>{/* /dt-grid */}
 
       {/* Disclaimer */}
       <div className="disclaimer">
