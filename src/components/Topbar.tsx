@@ -2,10 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useGoldPrice } from '@/contexts/GoldPriceContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { fmtPrice } from '@/lib/api';
 import { NAV_ITEMS } from '@/components/Drawer';
 
 interface TopbarProps {
@@ -46,11 +44,7 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
         </nav>
 
         <div className="topbar-right desktop-only">
-          {price && Number(price.price) > 0 && (
-            <div className="topbar-price" title="Live XAU/USD">
-              <small>XAU</small>${fmtPrice(Number(price.price))}
-            </div>
-          )}
+          
           <button className="icon-btn" onClick={toggleTheme} aria-label="Switch light and dark mode">
             <i className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`} />
           </button>
