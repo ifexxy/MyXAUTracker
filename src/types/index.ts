@@ -54,6 +54,6 @@ export interface UserData {
   manualAccess?: boolean;
   manualAccessExpiresAt?: string;
   role?: string;
-  trialOffer?: boolean;   // true = may start the paid 3-day trial
+  trialOffer?: boolean;   // true = created before trials were free and hasn't started one yet
   banned?: boolean;
 }
