@@ -1,6 +1,7 @@
 const { FieldValue } = require('firebase-admin/firestore');
 const { db, adminAuth } = require('./_firebase');
 const { getClientIp } = require('./_ip');
+const { trialEndIso } = require('./_trial');
 const {
   COLLECTION,
   MAX_ATTEMPTS,
@@ -81,11 +82,10 @@ module.exports = async function handler(req, res) {
       await db.collection('users').doc(uid).set({
         email,
         createdAt:             FieldValue.serverTimestamp(),
-        // No free trial any more: the 3-day trial starts after a one-time payment
-        // (see _trial.js / verify-payment.js). trialOffer marks accounts that may buy it.
-        trialEndsAt:           null,
-        subscriptionStatus:    'none',
-        trialOffer:            true,
+        // Every new account starts a 7-day free trial straight away (see _trial.js).
+        trialEndsAt:           trialEndIso(),
+        subscriptionStatus:    'trial',
+        trialOffer:            false,
         manualAccess:          false,
         manualAccessNote:      '',
         manualAccessExpiresAt: null,
