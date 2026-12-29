@@ -14,7 +14,7 @@ const link: React.CSSProperties = { color: 'var(--gold)', fontWeight: 700 };
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of Service" intro="The rules for using XAU Tracker. Please read them before you sign up." updated="November 10, 2026">
+    <LegalPage title="Terms of Service" intro="The rules for using XAU Tracker. Please read them before you sign up." updated="December 29, 2026">
       <P>These Terms of Service (&quot;Terms&quot;) govern your use of XAU Tracker at xautracker.com (the &quot;Service&quot;), operated from Port Harcourt, Nigeria. By creating an account or using the Service, you agree to these Terms and to our <Link href="/privacy" style={link}>Privacy Policy</Link>. If you do not agree, do not use the Service.</P>
 
       <Section n={1} title="What XAU Tracker is">
@@ -35,15 +35,15 @@ export default function TermsPage() {
         </UL>
       </Section>
 
-      <Section n={4} title="3-day trial">
-        <P>New accounts can start a 3-day trial by making a one-time payment of <B>$1</B>, charged as <B>₦1,500</B>. The trial starts when the payment is confirmed and runs for 3 days. It is limited to one per person, is non-refundable, and does not renew or charge you again automatically. We may end or refuse a trial, or suspend an account, if we believe the trial is being abused.</P>
+      <Section n={4} title="7-day free trial">
+        <P>Every new account gets a <B>7-day free trial</B>, which starts when you create your account. No payment is needed. It is limited to one per person and does not renew or charge you automatically. We may end or refuse a trial, or suspend an account, if we believe the trial is being abused.</P>
       </Section>
 
       <Section n={5} title="Subscription and payment">
         <UL>
-          <li>Full access requires a paid monthly plan, currently <B>$10 per month</B>, or <B>₦15,000 per month</B> for Nigerian residents. Prices may change; the price shown at checkout applies to your purchase, and we will give notice of a change before it affects an existing subscriber.</li>
+          <li>Full access requires a paid plan, currently <B>$3.99 per week</B> or <B>$14.99 per month</B>, charged in US dollars. Prices may change; the price shown at checkout applies to your purchase, and we will give notice of a change before it affects an existing subscriber.</li>
           <li>Card, bank transfer and USSD payments are processed by Flutterwave. You may also pay by manual bank transfer, in which case we activate your access after we confirm your payment.</li>
-          <li>Each payment gives you access for one month from the date it is confirmed. Access ends when that period ends unless you pay again or your plan renews.</li>
+          <li>Each payment gives you access for one week or one month, depending on the plan you choose, from the date it is confirmed (or from the end of your current paid period if you renew early). Access ends when that period ends unless you pay again or your plan renews.</li>
           <li>You are responsible for any fees charged by your bank or payment provider.</li>
         </UL>
       </Section>
