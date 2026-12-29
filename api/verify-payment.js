@@ -1,6 +1,6 @@
-const { db, adminAuth } = require('./_firebase');
-const { addBusinessDays } = require('./_access');
-const { uidFromTrialRef, isValidTrialPayment, activateTrial } = require('./_trial');
+const { adminAuth } = require('./_firebase');
+const { activateTrial } = require('./_trial');
+const { parseRef, isValidPayment, activateSubscription } = require('./_billing');
 
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', 'https://www.xautracker.com');
@@ -17,7 +17,7 @@ module.exports = async function handler(req, res) {
 
   const { transaction_id, userToken, type } = req.body || {};
 
-  if (!transaction_id || !userToken) {
+  if (!userToken || (type !== 'trial' && !transaction_id)) {
     return res.status(400).json({ error: 'Missing transaction_id or userToken' });
   }
 
@@ -29,6 +29,18 @@ module.exports = async function handler(req, res) {
   } catch (e) {
     console.error('Token verify failed:', e.message);
     return res.status(401).json({ error: 'Invalid user token' });
+  }
+
+  /* Free trial for accounts created before trials became free (no payment involved) */
+  if (type === 'trial') {
+    try {
+      const result = await activateTrial(uid);
+      if (!result.ok) return res.status(result.status).json({ error: result.error });
+      return res.status(200).json({ success: true, trialEndsAt: result.trialEndsAt });
+    } catch (e) {
+      console.error('Trial activation failed:', e.message);
+      return res.status(500).json({ error: 'Failed to start trial' });
+    }
   }
 
   /* 2. Verify with Flutterwave */
@@ -49,53 +61,19 @@ module.exports = async function handler(req, res) {
     return res.status(502).json({ error: 'Could not reach Flutterwave' });
   }
 
-  /* 2b. One-time trial payment */
-  if (type === 'trial') {
-    const tx = flwData.data;
-    if (
-      flwData.status !== 'success' ||
-      !isValidTrialPayment(tx) ||
-      uidFromTrialRef(tx.tx_ref) !== uid
-    ) {
-      console.error('Trial payment verification failed:', JSON.stringify(flwData));
-      return res.status(400).json({ error: 'Payment verification failed' });
-    }
-    try {
-      const result = await activateTrial(uid, tx);
-      if (!result.ok) return res.status(result.status).json({ error: result.error });
-      return res.status(200).json({ success: true, trialEndsAt: result.trialEndsAt });
-    } catch (e) {
-      console.error('Trial activation failed:', e.message);
-      return res.status(500).json({ error: 'Failed to start trial' });
-    }
-  }
-
-  if (
-    flwData.status !== 'success' ||
-    flwData.data?.status !== 'successful' ||
-    flwData.data?.amount < 15000 ||
-    flwData.data?.currency !== 'NGN'
-  ) {
+  /* 3. The reference says which plan was bought and for which account */
+  const tx  = flwData.data;
+  const ref = parseRef(tx && tx.tx_ref);
+  if (flwData.status !== 'success' || !ref || ref.uid !== uid || !isValidPayment(tx, ref.plan)) {
     console.error('FLW verification failed:', JSON.stringify(flwData));
     return res.status(400).json({ error: 'Payment verification failed' });
   }
 
-  /* 3. Update Firestore */
+  /* 4. Update Firestore (once per transaction) */
   try {
-    // 30 days of access, not counting Saturdays and Sundays (see _access.js)
-    const currentPeriodEnd = new Date(addBusinessDays(Date.now(), 30)).toISOString();
-
-    await db.collection('users').doc(uid).update({
-      subscriptionStatus: 'active',
-      currentPeriodEnd,
-      lastPaymentAt:      new Date().toISOString(),
-      lastPaymentAmount:  flwData.data.amount,
-      flutterwaveTxId:    String(transaction_id),
-      flutterwaveTxRef:   flwData.data.tx_ref,
-    });
-
-    return res.status(200).json({ success: true, currentPeriodEnd });
-
+    const result = await activateSubscription(uid, tx, ref.plan);
+    if (!result.ok) return res.status(result.status).json({ error: result.error });
+    return res.status(200).json({ success: true, currentPeriodEnd: result.currentPeriodEnd });
   } catch (e) {
     console.error('Firestore update failed:', e.message);
     return res.status(500).json({ error: 'Failed to update subscription' });
