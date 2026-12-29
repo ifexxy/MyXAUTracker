@@ -59,7 +59,7 @@ export default function WelcomePage() {
   const statusLabel =
     trialAvailable                            ? 'Trial Available'     :
     userData?.subscriptionStatus === 'active' ? 'Active Subscription' :
-    userData?.subscriptionStatus === 'trial'  ? '3-Day Free Trial'    :
+    userData?.subscriptionStatus === 'trial'  ? 'Free Trial'    :
     userData?.manualAccess                    ? 'Access Granted'      :
     'No Active Plan';
 
@@ -103,7 +103,7 @@ export default function WelcomePage() {
         </h1>
         <p style={{ fontSize: 14, color: 'var(--ink-2)', lineHeight: 1.65, maxWidth: 320, margin: '0 auto' }}>
           {trialAvailable
-            ? <>Your account is ready. Start your 3-day trial for $1 to unlock everything below.</>
+            ? <>Your account is ready. Start your 7-day free trial to unlock everything below.</>
             : <>Your account is ready. Here&apos;s a summary of what you have access to.</>}
         </p>
       </section>
@@ -166,13 +166,13 @@ export default function WelcomePage() {
                 {userData?.manualAccess
                   ? 'Permanent access has been granted to your account.'
                   : trialAvailable
-                    ? 'Your account is registered. Start your 3-day trial below to unlock full access.'
+                    ? 'Your account is registered. Start your free trial below to unlock full access.'
                     : 'No active plan found. Subscribe to get access.'}
               </div>
             )}
           </div>
 
-          {/* Paid trial offer (new accounts only) */}
+          {/* Free trial for older accounts that never started one */}
           {trialAvailable && (
             <div style={{ marginBottom: 16 }}>
               <StartTrialCard onActivated={async () => { await loadUserData(); router.push('/predict'); }} />
