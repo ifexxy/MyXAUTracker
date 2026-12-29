@@ -225,7 +225,7 @@ export default function SignupPage() {
             lineHeight: 1.65,
           }}
         >
-          Create your account, then start your 3-day trial for a one-time $1 to unlock the
+          Create your account and get 7 days free to unlock the
           gold/bitcoin forecast dashboard, live signals, and trader tools.
         </p>
       </section>
