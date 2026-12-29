@@ -59,7 +59,7 @@ export default function AccountPage() {
   const statusLabel =
     trialAvailable                            ? 'Trial Available'     :
     userData?.subscriptionStatus === 'active' ? 'Active Subscription' :
-    userData?.subscriptionStatus === 'trial'  ? '3-Day Free Trial'    :
+    userData?.subscriptionStatus === 'trial'  ? 'Free Trial'    :
     userData?.manualAccess                    ? 'Access Granted'      :
     'No Active Plan';
 
@@ -198,7 +198,7 @@ export default function AccountPage() {
         </div>
       </div>
 
-      {/* Paid trial offer (new accounts only) */}
+      {/* Free trial for older accounts that never started one */}
       {trialAvailable && (
         <div style={{ margin: '0 16px 14px' }}>
           <StartTrialCard onActivated={async () => { await loadUserData(); router.push('/predict'); }} />
