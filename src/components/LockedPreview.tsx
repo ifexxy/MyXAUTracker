@@ -29,7 +29,7 @@ export function UnlockBanner({ user, userData }: { user: PageUser; userData: Use
     );
   }
 
-  // new account: offer the paid trial right here
+  // older account that never got its free trial: offer it right here
   if (user && canStartTrial(userData)) {
     return (
       <div id="unlock" style={wrap}>
@@ -67,7 +67,7 @@ export function UnlockBanner({ user, userData }: { user: PageUser; userData: Use
           {lockIcon}
           <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--ink)', marginBottom: 6 }}>Entry signals are locked</div>
           <p style={{ fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.6, marginBottom: 16 }}>
-            Live price and the chart are free. Create an account, then start a 3-day trial for a one-time <strong style={{ color: 'var(--ink)' }}>$1</strong> to unlock live entry signals.
+            Live price and the chart are free. Create an account and get <strong style={{ color: 'var(--ink)' }}>7 days free</strong> to unlock live entry signals.
           </p>
           <Link href="/signup" style={primary}><i className="fa-solid fa-user-plus" /> Create account</Link>
           <Link href="/login" style={secondary}><i className="fa-solid fa-right-to-bracket" /> Sign in</Link>
@@ -83,7 +83,7 @@ export function UnlockBanner({ user, userData }: { user: PageUser; userData: Use
         {lockIcon}
         <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--ink)', marginBottom: 6 }}>Your access has ended</div>
         <p style={{ fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.6, marginBottom: 16 }}>
-          Subscribe for <strong style={{ color: 'var(--ink)' }}>$10/month (₦15,000)</strong> to get live entry signals again.
+          Subscribe for <strong style={{ color: 'var(--ink)' }}>$3.99/week or $14.99/month</strong> to get live entry signals again.
         </p>
         <Link href="/subscribe" style={primary}><i className="fa-solid fa-crown" /> Subscribe</Link>
       </div>
