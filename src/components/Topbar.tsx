@@ -52,7 +52,7 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
           ) : (
             <>
               <Link href="/login" className="topbar-btn">Log in</Link>
-              <Link href="/signup" className="topbar-btn solid">Start 3-day trial</Link>
+              <Link href="/signup" className="topbar-btn solid">Start free trial</Link>
             </>
           ))}
         </div>
