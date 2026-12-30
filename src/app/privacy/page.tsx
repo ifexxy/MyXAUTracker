@@ -68,10 +68,10 @@ export default function PrivacyPage() {
       </Section>
 
       <Section n={7} title="Your rights">
-        <P>Under international law, you may have the right to access, correct or delete your personal data, to object to or restrict certain processing, and to complain to the Nigeria Data Protection Commission. To make a request, email us at <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: 'var(--gold)', fontWeight: 700 }}>{SUPPORT_EMAIL}</a>.</P>
+        <P>Under international law, you may have the right to access, correct or delete your personal data. To make a request, email us at <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: 'var(--gold)', fontWeight: 700 }}>{SUPPORT_EMAIL}</a>.</P>
       </Section>
 
-      <Section n={8} title="Cookies and local storage">
+      <Section n={8} title="Cookies">
         <P>We use browser storage and cookies only as needed to keep you signed in and remember your preferences, such as light or dark theme. Firebase and reCAPTCHA may set their own cookies or identifiers.</P>
       </Section>
 
