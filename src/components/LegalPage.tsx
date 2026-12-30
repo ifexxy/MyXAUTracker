@@ -8,7 +8,7 @@ export function LegalPage({
     <>
       <section className="px-[20px] pt-[28px] pb-[18px] text-center">
         <h1 style={{ fontSize: 38, fontWeight: 800, letterSpacing: -1.3, color: 'var(--ink)' }}>
-          {title}<span style={{ color: 'var(--gold)' }}>.</span>
+          {title}
         </h1>
         <p style={{ maxWidth: 360, margin: '14px auto 0', color: 'var(--ink-2)', fontSize: 14, lineHeight: 1.65 }}>{intro}</p>
         <p style={{ margin: '10px 0 0', color: 'var(--ink-4)', fontSize: 11, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 700 }}>
