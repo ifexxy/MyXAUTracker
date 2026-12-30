@@ -232,12 +232,12 @@ export default function SubscribePage() {
         </div>
 
         <div className="transfer-card" style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 20, background: 'var(--bg-2)', marginBottom: 14, transition: 'background 0.22s, border-color 0.22s' }}>
-          <div className="transfer-label" style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--ink-4)', marginBottom: 14, transition: 'color 0.22s' }}>Pay with Bank Transfer</div>
+          <div className="transfer-label" style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--ink-4)', marginBottom: 14, transition: 'color 0.22s' }}>Pay with Bank Transfer(Nigeria Only)</div>
 
           <div className="transfer-step" style={{ display: 'flex', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--border)', alignItems: 'flex-start', transition: 'border-color 0.22s' }}>
             <div className="transfer-num" style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-4)', width: 20, flexShrink: 0, paddingTop: 1, transition: 'color 0.22s' }}>01</div>
             <div className="transfer-text" style={{ fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.55, transition: 'color 0.22s' }}>
-              Transfer <strong style={{ color: 'var(--ink)' }}>₦15,000</strong> to <strong style={{ color: 'var(--ink)' }}>OPAY</strong> account number <strong style={{ color: 'var(--ink)' }}>6518823532</strong>
+              Transfer <strong style={{ color: 'var(--ink)' }}>₦19,000/monthly or N5,000/weekly</strong> to <strong style={{ color: 'var(--ink)' }}>OPAY</strong> account number <strong style={{ color: 'var(--ink)' }}>6518823532</strong>
             </div>
           </div>
           <div className="transfer-step" style={{ display: 'flex', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--border)', alignItems: 'flex-start', transition: 'border-color 0.22s' }}>
