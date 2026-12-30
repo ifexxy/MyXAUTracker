@@ -15,8 +15,8 @@ const td: React.CSSProperties = { padding: '8px 10px', borderBottom: '1px solid 
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="November 10, 2026">
-      <P>XauTracker (&quot;we&quot;, &quot;us&quot;) provides gold, Bitcoin and USD/CHF price forecasts and a community area called Minds at xautracker.com. This policy explains what personal data we collect, why, and the choices you have.</P>
+    <LegalPage title="Privacy Policy" updated="December 30, 2026">
+      <P>XauTracker (&quot;we&quot;, &quot;us&quot;) provides gold, Bitcoin price forecasts/signals and a community area called Minds at xautracker.com. This policy explains what personal data we collect, why, and the choices you have.</P>
 
       <Section n={1} title="Data collection">
         <P><B>Account data.</B></P>
