@@ -14,11 +14,11 @@ const link: React.CSSProperties = { color: 'var(--gold)', fontWeight: 700 };
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of Service" intro="The rules for using XAU Tracker. Please read them before you sign up." updated="December 29, 2026">
-      <P>These Terms of Service (&quot;Terms&quot;) govern your use of XAU Tracker at xautracker.com (the &quot;Service&quot;), operated from Port Harcourt, Nigeria. By creating an account or using the Service, you agree to these Terms and to our <Link href="/privacy" style={link}>Privacy Policy</Link>. If you do not agree, do not use the Service.</P>
+    <LegalPage title="Terms of Service" intro="" updated="December 29, 2026">
+      <P>These Terms of Service (&quot;Terms&quot;) govern your use of XAU Tracker at xautracker.com (the &quot;Service&quot;). By creating an account or using the Service, you agree to these Terms and to our <Link href="/privacy" style={link}>Privacy Policy</Link>. If you do not agree, do not use the Service.</P>
 
       <Section n={1} title="What XAU Tracker is">
-        <P>XauTracker provides algorithmic gold (XAU/USD), Bitcoin and USD/CHF forecasts, market data and news, and a community area called Minds. It is an information service only.</P>
+        <P>XauTracker provides algorithmic gold (XAU/USD), Bitcoin signals, market data, and a community area called Minds. It is an information service only.</P>
         <P><B>Not financial advice.</B> Nothing on the Service is investment, financial, legal or tax advice, and no forecast is a recommendation to buy or sell. Trading carries significant risk, and you can lose some or all of your capital. You are solely responsible for your trading decisions. Please read our <Link href="/disclaimer" style={link}>Disclaimer</Link>.</P>
       </Section>
 
@@ -96,7 +96,7 @@ export default function TermsPage() {
      
 
       <Section n={16} title="Contact">
-        <P>XauTracker.com, Port Harcourt, Nigeria<br />Email: <a href={`mailto:${SUPPORT_EMAIL}`} style={link}>{SUPPORT_EMAIL}</a></P>
+        <P>Use the contact page if you would like to reach us.</P>
       </Section>
     </LegalPage>
   );
