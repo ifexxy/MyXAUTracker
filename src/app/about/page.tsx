@@ -7,11 +7,9 @@ export default function AboutPage() {
     <>
       <section className="px-[20px] pt-[28px] pb-[18px] text-center">
         <h1 style={{ fontSize: 38, fontWeight: 800, letterSpacing: -1.3, color: 'var(--ink)' }}>
-          About<span style={{ color: 'var(--gold)' }}>.</span>
+          About XauTracker
         </h1>
-        <p style={{ maxWidth: 340, margin: '14px auto 0', color: 'var(--ink-2)', fontSize: 14, lineHeight: 1.65 }}>
-          What XauTracker is built for.
-        </p>
+        
       </section>
 
       <div className="mx-[20px] mb-[18px]" style={{ background: 'var(--bg-2)', border: '1px solid var(--border)', borderRadius: 16, padding: 16 }}>
