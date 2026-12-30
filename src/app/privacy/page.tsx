@@ -18,7 +18,7 @@ export default function PrivacyPage() {
     <LegalPage title="Privacy Policy" updated="November 10, 2026">
       <P>XauTracker (&quot;we&quot;, &quot;us&quot;) provides gold, Bitcoin and USD/CHF price forecasts and a community area called Minds at xautracker.com. This policy explains what personal data we collect, why, and the choices you have.</P>
 
-      <Section n={1} title="Data we collect">
+      <Section n={1} title="Data collection">
         <P><B>Account data.</B></P>
         <UL>
           <li>Your email address and password. Your password is handled by Google Firebase Authentication; we never see or store it in readable form.</li>
@@ -42,7 +42,7 @@ export default function PrivacyPage() {
         <P><B>Content you post.</B> Anything you post in the Minds community is stored with your account.</P>
       </Section>
 
-      <Section n={2} title="How we use your data">
+      <Section n={2} title="Data usage">
         <UL>
           <li>To create and run your account and give you access to forecasts.</li>
           <li>To manage your free trial and subscription, and process payments.</li>
@@ -59,7 +59,7 @@ export default function PrivacyPage() {
 
 
 
-      <Section n={5} title="How long we keep it">
+      <Section n={5} title="Account duration">
         <P>We keep your account data while your account is active. If you ask us to delete your account, we remove your personal data within a reasonable time, except where we must keep certain records (such as payment records) for legal or accounting reasons, or to enforce a suspension. Verification codes are deleted once used or expired.</P>
       </Section>
 
@@ -68,7 +68,7 @@ export default function PrivacyPage() {
       </Section>
 
       <Section n={7} title="Your rights">
-        <P>Under the Nigeria Data Protection Act 2023 and similar laws, you may have the right to access, correct or delete your personal data, to object to or restrict certain processing, and to complain to the Nigeria Data Protection Commission. To make a request, email us at <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: 'var(--gold)', fontWeight: 700 }}>{SUPPORT_EMAIL}</a>.</P>
+        <P>Under international law, you may have the right to access, correct or delete your personal data, to object to or restrict certain processing, and to complain to the Nigeria Data Protection Commission. To make a request, email us at <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: 'var(--gold)', fontWeight: 700 }}>{SUPPORT_EMAIL}</a>.</P>
       </Section>
 
       <Section n={8} title="Cookies and local storage">
@@ -80,7 +80,7 @@ export default function PrivacyPage() {
       </Section>
 
       <Section n={10} title="International transfers">
-        <P>Our providers may process data outside Nigeria, including in the United States and the European Union. We rely on those providers&apos; safeguards for such transfers.</P>
+        <P>Our providers may process data outside our jurisdiction, including in the United States and the European Union. We rely on those providers&apos; safeguards for such transfers.</P>
       </Section>
 
       <Section n={11} title="Changes to this policy">
@@ -88,7 +88,7 @@ export default function PrivacyPage() {
       </Section>
 
       <Section n={12} title="Contact">
-        <P>XauTracker, Port Harcourt, Nigeria<br />Email: <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: 'var(--gold)', fontWeight: 700 }}>{SUPPORT_EMAIL}</a></P>
+        <P>Use the contact page if you want to reach us.</P>
         <P>See also our <Link href="/terms" style={{ color: 'var(--gold)', fontWeight: 700 }}>Terms of Service</Link> and <Link href="/disclaimer" style={{ color: 'var(--gold)', fontWeight: 700 }}>Disclaimer</Link>.</P>
       </Section>
     </LegalPage>
